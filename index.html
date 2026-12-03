@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tercia</title>
+<meta name="theme-color" content="#0d2f4a">
+<meta name="description" content="Juego de cartas de memoria: junta tercias antes que la computadora.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tercia">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a quick memory card game against the computer, playful but tidy
+   IDEA a lacquered card table at night: hands of numbered tiles, a face-down pool in the middle
+   PICTURE the table itself, rivals across the top, the pool and the play strip in the centre, your hand at the bottom
+   COLOUR fixed deep sea-blue table, warm white cards, twelve number hues, sunflower accent for "your move"
+   TYPE Fredoka for numbers and titles + Nunito for text
+   LAYOUT one screen: rivals grid, pool + play strip, your hand; same order on phone, cards shrink */
+:root{color-scheme:dark;--bg:#0d2f4a;--felt:#12405f;--felt2:#0a2438;--ink:#f3f6f9;--mute:#a9bfd0;--card:#fbf7ee;--acc:#ffc93c;--bad:#ff6b5b;--good:#5fd39a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 40%,var(--felt),var(--bg) 60%,var(--felt2));color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.app{max-width:1100px;margin:0 auto;padding:10px max(16px,3vw) 16px;display:flex;flex-direction:column;gap:12px;min-height:100%}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font:700 34px/1.05 Fredoka,sans-serif;margin:0;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+h1 svg{width:34px;height:34px}
+header .sp{flex:1}
+.modetag{font:600 14px Fredoka,sans-serif;padding:4px 12px;border-radius:99px;background:#ffffff14;color:var(--mute)}
+.modetag.hot{background:#ff6b5b;color:#fff}
+.chip.link{outline:2px solid #fff;outline-offset:1px}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #ffffff2e;background:#ffffff14;font-weight:800}
+.btn:hover{background:#ffffff24}
+.btn.pri{background:var(--acc);color:#2a1d00;border-color:var(--acc)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.status{font:600 18px/1.3 Fredoka,sans-serif;padding:10px 14px;border-radius:12px;background:#00000030;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.status .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.status small{font:500 14px Nunito,sans-serif;color:var(--mute)}
+.rivals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.rv{background:#00000028;border:2px solid transparent;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.rv.on{border-color:var(--acc);background:#ffc93c14}
+.who{display:flex;align-items:center;gap:8px}
+.who svg{width:36px;height:36px;flex:none}
+.who b{font:600 17px Fredoka,sans-serif}
+.who span{font-size:13px;color:var(--mute)}
+.fan{display:flex;align-items:flex-end;min-height:46px;padding-left:12px}
+.fan .c{margin-left:-12px}
+.asks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.asks .btn{min-height:44px;padding:0 6px;font-size:14px}
+.trios{display:flex;gap:4px;flex-wrap:wrap;min-height:22px}
+.chip{font:700 13px Fredoka,sans-serif;padding:1px 8px;border-radius:99px;color:#14202b}
+.mid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;align-items:stretch}
+.panel{background:#00000028;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.panel h2{font:600 15px Fredoka,sans-serif;margin:0;color:var(--mute)}
+.pool{display:grid;gap:8px;justify-content:center;grid-template-columns:repeat(var(--cols),max-content)}
+.play{display:flex;gap:10px;justify-content:center;align-items:center;flex:1;min-height:96px}
+.slot{width:62px;height:88px;border-radius:10px;border:2px dashed #ffffff30}
+.log{font-size:14px;color:var(--mute);margin:0;padding-left:18px;max-height:84px;overflow:auto}
+.me{background:#00000033;border:2px solid transparent;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.me.on{border-color:var(--acc)}
+.mehead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mehead .sp{flex:1}
+.mehead svg{width:36px;height:36px;flex:none}
+.hand{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
+/* cards */
+.c{position:relative;width:62px;height:88px;border-radius:10px;flex:none;border:0;padding:0;display:grid;place-items:center;transition:transform .25s}
+.c.sm{width:34px;height:48px;border-radius:7px}
+.c.back{background:repeating-linear-gradient(135deg,#1d5a83 0 6px,#174c70 6px 12px);box-shadow:inset 0 0 0 3px #fbf7ee,0 3px 0 #061a29}
+.c.back.sm{box-shadow:inset 0 0 0 2px #fbf7ee,0 2px 0 #061a29}
+button.c.back:not(:disabled):hover{transform:translateY(-4px)}
+button.c:disabled{cursor:default}
+.c.face{background:var(--card);box-shadow:0 3px 0 #061a29,inset 0 -4px 0 #00000012;color:var(--hue)}
+.c.face .n{font:700 34px/1 Fredoka,sans-serif}
+.c.sm.face .n{font-size:19px}
+.c.face .pip{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--hue)}
+.c.face .pip.a{top:6px;left:6px}.c.face .pip.b{bottom:6px;right:6px}
+.c.sm .pip{display:none}
+.c.up{transform:translateY(-10px);box-shadow:0 0 0 3px var(--acc),0 6px 0 #061a29}
+.c.gone{background:none;box-shadow:none;border:2px dashed #ffffff26}
+button.c.face{cursor:pointer}
+.c.tap{position:relative;z-index:2;outline:3px solid var(--acc);outline-offset:1px}
+button.c.tap:hover{transform:translateY(-4px)}
+.c.up.tap{transform:translateY(-10px)}
+.hidebtn .asks,.hidebtn .mybtn{display:none}
+.clock{flex-basis:100%;display:flex;align-items:center;gap:8px;font:600 14px Nunito,sans-serif;color:var(--mute)}
+.clock .bar{flex:1;height:8px;border-radius:4px;background:#ffffff22;overflow:hidden}
+.clock .bar i{display:block;height:100%;width:100%;background:var(--acc);transition:width .1s linear}
+.clock.low .bar i{background:var(--bad)}
+.rank{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.rank li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:#ffffff10}
+.rank li.first{background:#ffc93c26;outline:2px solid var(--acc)}
+.rank .pos{font:700 22px Fredoka,sans-serif;width:36px;text-align:center;flex:none}
+.rank svg{width:30px;height:30px;flex:none}
+.rank b{flex:1;font:600 17px Fredoka,sans-serif}
+.rank small{color:var(--mute);white-space:nowrap}
+.seg+small,.opts small{display:block;color:var(--mute);font-size:14px;margin-top:4px}
+.flash{animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.6) rotate(-6deg)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.flash{animation:none}.c{transition:none}}
+dialog{border:0;border-radius:18px;background:#0b2a42;color:var(--ink);padding:20px;max-width:min(520px,calc(100vw - 32px));box-shadow:0 20px 60px #000a}
+dialog::backdrop{background:#000a}
+dialog h2{font:700 26px/1.1 Fredoka,sans-serif;margin:0 0 10px}
+dialog p,dialog li{font-size:16px}
+.opts{display:grid;gap:12px;margin:12px 0}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-height:44px;min-width:52px;border-radius:10px;border:1px solid #ffffff30;background:#ffffff10;font-weight:800;padding:0 12px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#2a1d00;border-color:var(--acc)}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+.win{font:700 56px/1 Fredoka,sans-serif;text-align:center;margin:6px 0}
+@media(max-width:700px){.mid{grid-template-columns:minmax(0,1fr)}.log{display:none}}
+@media(max-width:600px){h1{font-size:28px}.c{width:44px;height:62px;border-radius:8px}.c.face .n{font-size:24px}.c.face .pip{width:8px;height:8px}.slot{width:44px;height:62px}.play{min-height:70px}.rivals{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.rv{padding:8px}.fan{min-height:40px}.c.sm{width:26px;height:38px}.c.sm.face .n{font-size:15px}.status{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="8" width="16" height="23" rx="3" fill="#fbf7ee" transform="rotate(-14 11 20)"/><rect x="12" y="6" width="16" height="23" rx="3" fill="#ffc93c"/><rect x="21" y="8" width="16" height="23" rx="3" fill="#5fd39a" transform="rotate(14 29 20)"/></svg>Tercia</h1>
+    <span class="modetag" id="modeTag"></span>
+    <div class="sp"></div>
+    <button class="btn" id="bRules">Reglas</button>
+    <button class="btn" id="bCfg">Ajustes</button>
+    <button class="btn pri" id="bNew">Nueva partida</button>
+  </header>
+  <div class="status" id="status"></div>
+  <section class="rivals" id="rivals" aria-label="Rivales"></section>
+  <section class="mid">
+    <div class="panel"><h2>Centro (boca abajo)</h2><div class="pool" id="pool"></div></div>
+    <div class="panel"><h2>Jugada de este turno</h2><div class="play" id="play"></div><ol class="log" id="log"></ol></div>
+  </section>
+  <section class="me" id="me" aria-label="Tu mano"></section>
+</div>
+
+<dialog id="dNew">
+  <h2>Nueva partida</h2>
+  <div class="opts">
+    <div><b>Modo</b><div class="seg" id="segMode"></div><small id="modeHelp"></small></div>
+    <div><b>Rivales</b><div class="seg" id="segBots"></div></div>
+    <div><b>Memoria de la computadora</b><div class="seg" id="segDiff"></div></div>
+  </div>
+  <div class="row"><button class="btn" id="bCancel">Cancelar</button><button class="btn pri" id="bStart">Repartir</button></div>
+</dialog>
+
+<dialog id="dCfg">
+  <h2>Ajustes</h2>
+  <div class="opts">
+    <div><b>Botones Menor / Mayor</b><div class="seg" id="segBtn"></div><small>Siempre puedes tocar directamente la carta menor o mayor de cada mano.</small></div>
+    <div><b>Tiempo para cada jugada</b><div class="seg" id="segSecs"></div><small>Se reinicia con cada carta que descubres. Si se acaba, pierdes el turno.</small></div>
+  </div>
+  <div class="row"><button class="btn pri" id="bCfgOk">Listo</button></div>
+</dialog>
+
+<dialog id="dRules">
+  <h2>Cómo se juega</h2>
+  <ul>
+    <li>Hay 36 cartas: del 1 al 12, tres de cada número. Cada quien tiene su mano ordenada de menor a mayor y el resto queda boca abajo en el centro.</li>
+    <li>En tu turno descubres cartas una por una: la <b>menor</b> o la <b>mayor</b> de la mano de cualquier jugador (también la tuya), o cualquier carta del centro. Toca la carta del extremo, marcada con borde amarillo, o usa los botones.</li>
+    <li>Tienes un tiempo límite para cada jugada (se cambia en Ajustes). Si se acaba, pierdes el turno.</li>
+    <li>Sigues mientras salgan números iguales. Si sale uno distinto, el turno acaba y todas las cartas vuelven a su lugar. ¡Recuerda lo que viste!</li>
+    <li>Si descubres tres iguales ganas esa <b>tercia</b> y termina tu turno.</li>
+    <li><b>Modo clásico:</b> gana quien junte <b>tres tercias</b>, o quien consiga al instante la <b>tercia de 7</b>.</li>
+    <li><b>Modo picante:</b> gana quien consiga la <b>tercia de 7</b> o <b>dos tercias enlazadas</b>: dos números que sumen 7 (1 y 6, 2 y 5, 3 y 4) o cuya diferencia sea 7 (1 y 8, 2 y 9, 3 y 10, 4 y 11, 5 y 12). Tres tercias sueltas no ganan.</li>
+  </ul>
+  <div class="row"><button class="btn pri" id="bRulesOk">Entendido</button></div>
+</dialog>
+
+<dialog id="dEnd">
+  <div class="win" id="endTitle"></div>
+  <p id="endText" style="text-align:center"></p>
+  <ol class="rank" id="endRank"></ol>
+  <div class="row" style="justify-content:center"><button class="btn pri" id="bAgain">Jugar otra vez</button></div>
+</dialog>
+
+<script>
+{
+const HUES=['#e23d3d','#f0782b','#d9a400','#7ab51d','#1e9e5a','#14a3a3','#1f7fd6','#4a55d8','#8a4bd6','#c4469e','#9a5b2e','#3c4a57'];
+const NAMES=['Lucía','Tomás','Inés','Bruno','Vera'];
+const COLORS=['#ff8a65','#7fd1ff','#c9a7ff','#8ee59b','#ffd36e'];
+const DEAL={3:[9,9],4:[7,8],5:[6,6],6:[5,6]};
+const FORGET={facil:.4,normal:.15,dificil:0};
+const STEP=800,SHOW=1700;
+let S=null,timer=null,gen=0,pick={bots:3,diff:'normal',mode:'clasico'};
+const linked=(a,b)=>a+b===7||Math.abs(a-b)===7;
+function winning(t,mode){
+  if(t.includes(7))return true;
+  if(mode==='picante')return t.some((a,i)=>t.some((b,j)=>i<j&&linked(a,b)));
+  return t.length>=3;
+}
+let cfg={buttons:true,secs:5},clock=null,deadline=0;
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('tercia-cfg')||'{}'));}catch(e){}
+function saveCfg(){try{localStorage.setItem('tercia-cfg',JSON.stringify(cfg));}catch(e){}}
+function applyCfg(){document.body.classList.toggle('hidebtn',!cfg.buttons);}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const val=id=>Math.floor(id/3)+1;
+
+function newGame(bots,diff,mode='clasico'){
+  const ids=[...Array(36).keys()];
+  for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+  const n=bots+1,[h,c]=DEAL[n];
+  const players=[];
+  for(let p=0;p<n;p++){
+    players.push({name:p===0?'Tú':NAMES[p-1],color:p===0?'#ffc93c':COLORS[p-1],human:p===0,hand:sortHand(ids.splice(0,h)),trios:[],mem:[]});
+  }
+  S={players,center:ids.splice(0,c),revealed:[],turn:Math.floor(Math.random()*n),phase:'play',diff,mode,log:[],winner:null,last:null};
+  addLog(`Empieza ${players[S.turn].human?'tu turno':players[S.turn].name}.`);
+  gen++;render();schedule();
+}
+function sortHand(a){return a.sort((x,y)=>val(x)-val(y)||x-y);}
+function addLog(t){S.log.unshift(t);S.log=S.log.slice(0,30);}
+function isRev(id){return S.revealed.some(r=>r.id===id);}
+function extreme(p,side){
+  const h=S.players[p].hand.filter(id=>!isRev(id));
+  if(!h.length)return null;
+  return side==='low'?h[0]:h[h.length-1];
+}
+function who(p){return S.players[p].human?'tuya':'de '+S.players[p].name;}
+
+function reveal(src){
+  if(S.phase!=='play')return;
+  stopClock();
+  let id;
+  if(src.t==='c'){id=S.center[src.i];if(id==null||isRev(id))return;}
+  else{id=extreme(src.p,src.t);if(id==null)return;}
+  S.revealed.push({id,src});
+  const actor=S.players[S.turn];
+  const what=src.t==='c'?'una carta del centro':`la ${src.t==='low'?'menor':'mayor'} ${who(src.p)}`;
+  addLog(`${actor.human?'Descubres':actor.name+' descubre'} ${what}: ${val(id)}.`);
+  S.players.forEach((pl,i)=>{if(!pl.human&&!pl.mem.includes(id))pl.mem.push(id);});
+  S.last=id;
+  const vals=S.revealed.map(r=>val(r.id));
+  if(vals.some(v=>v!==vals[0])){S.phase='fail';render();later(endFail,SHOW);return;}
+  if(vals.length===3){S.phase='trio';render();later(endTrio,SHOW-300);return;}
+  render();schedule();
+}
+function endFail(){
+  addLog(`${S.players[S.turn].human?'No hubo suerte':'Falló '+S.players[S.turn].name}. Las cartas regresan.`);
+  S.revealed=[];forget();nextTurn();
+}
+function endTrio(){
+  const v=val(S.revealed[0].id),pl=S.players[S.turn];
+  for(const r of S.revealed){
+    if(r.src.t==='c')S.center[r.src.i]=null;
+    else{const h=S.players[r.src.p].hand;h.splice(h.indexOf(r.id),1);}
+  }
+  pl.trios.push(v);S.revealed=[];
+  addLog(`${pl.human?'¡Ganas':'¡'+pl.name+' gana'} la tercia de ${v}!`);
+  if(winning(pl.trios,S.mode)){S.phase='over';S.winner=S.turn;render();showEnd();return;}
+  forget();nextTurn();
+}
+function forget(){
+  const f=FORGET[S.diff];
+  S.players.forEach(pl=>{if(!pl.human)pl.mem=pl.mem.filter(()=>Math.random()>=f);});
+}
+function nextTurn(){
+  S.turn=(S.turn+1)%S.players.length;S.phase='play';S.last=null;
+  render();schedule();
+}
+function later(fn,ms){clearTimeout(timer);const g=gen;timer=setTimeout(()=>{if(g===gen)fn();},ms);}
+function schedule(){
+  clearTimeout(timer);stopClock();
+  if(S.phase!=='play')return;
+  if(S.players[S.turn].human)armClock();else later(botStep,STEP);
+}
+/* --- turn clock (only for you) --- */
+function stopClock(){clearInterval(clock);clock=null;}
+function armClock(){
+  stopClock();
+  if(!cfg.secs||S.turn!==0||S.phase!=='play'||document.querySelector('dialog[open]'))return;
+  deadline=Date.now()+cfg.secs*1000;tick();clock=setInterval(tick,100);
+}
+function tick(){
+  const left=Math.max(0,deadline-Date.now()),box=$('clock');
+  if(box){
+    box.querySelector('i').style.width=(left/(cfg.secs*10))+'%';
+    box.querySelector('span').textContent=Math.ceil(left/1000)+' s';
+    box.classList.toggle('low',left<2000);
+  }
+  if(left<=0){stopClock();timeOut();}
+}
+function timeOut(){
+  if(S.turn!==0||S.phase!=='play')return;
+  addLog('Se acabó tu tiempo: pierdes el turno.');
+  S.revealed=[];forget();nextTurn();
+}
+
+/* --- computer player --- */
+function inPlay(id){return S.center.includes(id)||S.players.some(p=>p.hand.includes(id));}
+function knows(p,id){const pl=S.players[p];return pl.hand.includes(id)||pl.mem.includes(id);}
+function reach(p,v){
+  // known cards of value v that can be revealed in a row from now
+  const acts=[],seen=new Set();
+  S.center.forEach((id,i)=>{if(id!=null&&!isRev(id)&&knows(p,id)&&val(id)===v){seen.add(id);acts.push({t:'c',i});}});
+  S.players.forEach((pl,q)=>{
+    const h=pl.hand.filter(id=>!isRev(id));
+    for(const side of['low','high']){
+      const seq=side==='low'?h:[...h].reverse();
+      for(const id of seq){
+        if(!knows(p,id)||val(id)!==v)break;
+        if(!seen.has(id)){seen.add(id);acts.push({t:side,p:q});}
+      }
+    }
+  });
+  return acts;
+}
+function guess(p,v){
+  const opts=[];
+  S.center.forEach((id,i)=>{if(id!=null&&!isRev(id)&&!knows(p,id))opts.push({t:'c',i});});
+  S.players.forEach((pl,q)=>{
+    const side=v<=6?'low':'high',id=extreme(q,side);
+    if(id!=null&&!knows(p,id))opts.push({t:side,p:q});
+  });
+  if(!opts.length){
+    S.players.forEach((pl,q)=>{for(const side of['low','high'])if(extreme(q,side)!=null)opts.push({t:side,p:q});});
+    S.center.forEach((id,i)=>{if(id!=null&&!isRev(id))opts.push({t:'c',i});});
+  }
+  return opts[Math.floor(Math.random()*opts.length)];
+}
+function botStep(){
+  const p=S.turn;
+  S.players[p].mem=S.players[p].mem.filter(inPlay);
+  let act;
+  if(S.revealed.length){
+    const v=val(S.revealed[0].id),r=reach(p,v);
+    act=r.length?r[0]:guess(p,v);
+  }else{
+    let best=null;
+    for(let v=1;v<=12;v++){
+      const mine=S.players[p].trios,wins=winning([...mine,v],S.mode||'clasico');
+      // a sure trio (3 known in reach) always beats a gamble; among sure ones prefer one that wins
+      const r=reach(p,v),score=r.length>=3?3+(wins?2:0)+Math.random()*.3:r.length+(wins?.4:0)+Math.random()*.3;
+      if(r.length&&(!best||score>best.score))best={v,score,act:r[0]};
+    }
+    act=best?best.act:guess(p,Math.ceil(Math.random()*12));
+    if(S.diff==='facil'&&Math.random()<.25)act=guess(p,Math.ceil(Math.random()*12));
+  }
+  if(act)reveal(act);
+}
+
+/* --- drawing --- */
+function card(id,o={}){
+  const cls=['c',o.sm?'sm':'',o.up?'up':'',o.flash?'flash':'',o.tap?'tap':''].join(' ');
+  if(id==null)return `<span class="${cls} gone"></span>`;
+  const tag=o.btn?'button':'span',act=o.btn?` data-act='${o.btn}' ${o.dis?'disabled':''}`:'';
+  if(!o.face)return `<${tag} class="${cls} back"${act} aria-label="${esc(o.label||'Carta boca abajo')}"></${tag}>`;
+  const v=val(id);
+  return `<${tag} class="${cls} face"${act} style="--hue:${HUES[v-1]}" aria-label="Carta ${v}"><span class="pip a"></span><span class="n">${v}</span><span class="pip b"></span></${tag}>`;
+}
+// which end of player p's hand a card is (only the current lowest/highest can be picked)
+function sideOf(p,id){
+  if(id===extreme(p,'low'))return 'low';
+  if(id===extreme(p,'high'))return 'high';
+  return null;
+}
+function face(color,eyes){
+  return `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17" fill="${color}"/><circle cx="18" cy="22" r="11" fill="#00000018"/><circle cx="12.5" cy="15" r="2.6" fill="#14202b"/><circle cx="23.5" cy="15" r="2.6" fill="#14202b"/><path d="M12 ${eyes?23:22} Q18 ${eyes?28:25} 24 ${eyes?23:22}" stroke="#14202b" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`;
+}
+function chips(t){
+  const hot=S&&S.mode==='picante';
+  return t.map(v=>`<span class="chip ${hot&&t.some(w=>w!==v&&linked(v,w))?'link':''}" style="background:${HUES[v-1]};color:#fff">${v}</span>`).join('');
+}
+function render(){
+  const my=S.turn===0&&S.phase==='play',P=S.players;
+  $('modeTag').textContent=S.mode==='picante'?'Modo picante':'Modo clásico';
+  $('modeTag').className='modetag'+(S.mode==='picante'?' hot':'');
+  const revFrom=id=>S.revealed.find(r=>r.id===id);
+  // status
+  const cur=P[S.turn];
+  let msg;
+  if(S.phase==='over')msg=S.winner===0?'¡Ganaste la partida!':`${P[S.winner].name} ganó la partida.`;
+  else if(S.phase==='fail')msg=cur.human?'Salió un número distinto. Memoriza y sigue.':`${cur.name} falló.`;
+  else if(S.phase==='trio')msg=cur.human?'¡Tercia!':`${cur.name} consiguió una tercia.`;
+  else if(cur.human)msg=S.revealed.length?`Busca otro ${val(S.revealed[0].id)}.`:'Tu turno: descubre una carta.';
+  else msg=`Turno de ${cur.name}…`;
+  const clk=my&&cfg.secs?`<span class="clock" id="clock"><span>${cfg.secs} s</span><span class="bar"><i></i></span></span>`:'';
+  $('status').innerHTML=`<span class="dot" style="background:${cur.color}"></span><span>${esc(msg)}</span><small>${S.log[0]?esc(S.log[0]):''}</small>${clk}`;
+  // rivals
+  $('rivals').innerHTML=P.slice(1).map((pl,k)=>{
+    const q=k+1;
+    const fan=pl.hand.map(id=>{
+      if(isRev(id))return card(id,{face:1,sm:1,flash:id===S.last});
+      const side=my?sideOf(q,id):null;
+      return card(0,{sm:1,tap:!!side,btn:side?JSON.stringify({t:side,p:q}):null,label:side?`La ${side==='low'?'menor':'mayor'} de ${pl.name}`:''});
+    }).join('');
+    return `<div class="rv ${S.turn===q?'on':''}">
+      <div class="who">${face(pl.color,pl.trios.length>0)}<div><b>${esc(pl.name)}</b><br><span>${pl.hand.length} cartas · ${pl.trios.length} tercias</span></div></div>
+      <div class="fan">${fan}</div>
+      <div class="trios">${chips(pl.trios)}</div>
+      <div class="asks"><button class="btn" data-act='{"t":"low","p":${q}}' ${my&&extreme(q,'low')!=null?'':'disabled'}>Menor</button><button class="btn" data-act='{"t":"high","p":${q}}' ${my&&extreme(q,'high')!=null?'':'disabled'}>Mayor</button></div>
+    </div>`;}).join('');
+  // pool
+  const n=S.center.length,cols=n===8?4:3;
+  $('pool').style.setProperty('--cols',cols);
+  $('pool').innerHTML=S.center.map((id,i)=>{
+    // each slot keeps its fixed place; a taken card leaves an empty outline
+    const html=id==null?card(null):isRev(id)?card(id,{face:1,flash:id===S.last}):card(id,{btn:JSON.stringify({t:'c',i}),dis:!my});
+    return `<div style="grid-column:${i%cols+1};grid-row:${Math.floor(i/cols)+1}">${html}</div>`;
+  }).join('');
+  // play strip
+  const slots=[0,1,2].map(i=>S.revealed[i]?card(S.revealed[i].id,{face:1,flash:S.revealed[i].id===S.last}):'<span class="slot"></span>');
+  $('play').innerHTML=slots.join('');
+  $('log').innerHTML=S.log.slice(1,6).map(t=>`<li>${esc(t)}</li>`).join('');
+  // me
+  const me=P[0];
+  $('me').className='me '+(S.turn===0?'on':'');
+  $('me').innerHTML=`<div class="mehead">${face(me.color,me.trios.length>0)}<b style="font:600 18px Fredoka,sans-serif">Tu mano</b><div class="trios">${chips(me.trios)}</div><div class="sp"></div>
+    <button class="btn mybtn" data-act='{"t":"low","p":0}' ${my&&extreme(0,'low')!=null?'':'disabled'}>Mi menor</button>
+    <button class="btn mybtn" data-act='{"t":"high","p":0}' ${my&&extreme(0,'high')!=null?'':'disabled'}>Mi mayor</button></div>
+    <div class="hand">${me.hand.map(id=>{
+      const side=my&&!revFrom(id)?sideOf(0,id):null;
+      return card(id,{face:1,up:!!revFrom(id),flash:id===S.last,tap:!!side,btn:side?JSON.stringify({t:side,p:0}):null});
+    }).join('')||'<span style="color:var(--mute)">Sin cartas</span>'}</div>`;
+}
+function showEnd(){
+  const w=S.players[S.winner];
+  $('endTitle').textContent=S.winner===0?'¡Ganaste!':`Ganó ${w.name}`;
+  const last=w.trios[w.trios.length-1];
+  let why;
+  if(last===7)why='Con la tercia de 7.';
+  else if(S.mode==='picante'){const o=w.trios.find(x=>x!==last&&linked(x,last));why=`Con las tercias enlazadas ${Math.min(o,last)} y ${Math.max(o,last)} (${o+last===7?'suman 7':'su diferencia es 7'}).`;}
+  else why=`Con tres tercias: ${w.trios.join(', ')}.`;
+  $('endText').textContent=why;
+  // winner first; the rest by trios won, ties share a place (1, 2, 2, 4)
+  const rest=S.players.map((p,i)=>({p,i})).filter(x=>x.i!==S.winner).sort((a,b)=>b.p.trios.length-a.p.trios.length);
+  const rows=[{p:w,i:S.winner,pos:1}];
+  rest.forEach((x,k)=>{x.pos=k>0&&x.p.trios.length===rest[k-1].p.trios.length?rows[rows.length-1].pos:k+2;rows.push(x);});
+  $('endRank').innerHTML=rows.map(r=>`<li class="${r.pos===1?'first':''}"><span class="pos">${r.pos}°</span>${face(r.p.color,r.pos===1)}<b>${esc(r.p.human?'Tú':r.p.name)}</b><span class="trios">${chips(r.p.trios)}</span><small>${r.p.trios.length} ${r.p.trios.length===1?'tercia':'tercias'}</small></li>`).join('');
+  $('dEnd').showModal();
+}
+function segs(){
+  $('segMode').innerHTML=[['clasico','Clásico'],['picante','Picante']].map(([k,l])=>`<button aria-pressed="${pick.mode===k}" data-m="${k}">${l}</button>`).join('');
+  $('modeHelp').textContent=pick.mode==='picante'?'Ganas con la tercia de 7 o con dos tercias que sumen 7 o cuya diferencia sea 7.':'Ganas con tres tercias o con la tercia de 7.';
+  $('segBots').innerHTML=[2,3,4,5].map(n=>`<button aria-pressed="${pick.bots===n}" data-b="${n}">${n}</button>`).join('');
+  $('segDiff').innerHTML=[['facil','Olvidadiza'],['normal','Normal'],['dificil','Perfecta']].map(([k,l])=>`<button aria-pressed="${pick.diff===k}" data-d="${k}">${l}</button>`).join('');
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');
+  if(b&&!b.disabled&&S.turn===0&&S.phase==='play'){reveal(JSON.parse(b.dataset.act));}
+});
+$('segBots').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b){pick.bots=+b.dataset.b;segs();}});
+$('segMode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){pick.mode=b.dataset.m;segs();}});
+$('segDiff').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){pick.diff=b.dataset.d;segs();}});
+$('bNew').onclick=()=>{stopClock();pick.mode=S.mode||'clasico';segs();$('dNew').showModal();};
+$('bCancel').onclick=()=>$('dNew').close();
+$('bStart').onclick=()=>{$('dNew').close();newGame(pick.bots,pick.diff,pick.mode);};
+$('bRules').onclick=()=>{stopClock();$('dRules').showModal();};
+function cfgSegs(){
+  $('segBtn').innerHTML=[[true,'Mostrar'],[false,'Ocultar']].map(([k,l])=>`<button aria-pressed="${cfg.buttons===k}" data-k="${k}">${l}</button>`).join('');
+  $('segSecs').innerHTML=[[0,'Sin límite'],[5,'5 s'],[8,'8 s'],[10,'10 s'],[15,'15 s']].map(([k,l])=>`<button aria-pressed="${cfg.secs===k}" data-s="${k}">${l}</button>`).join('');
+}
+$('bCfg').onclick=()=>{stopClock();cfgSegs();$('dCfg').showModal();};
+$('bCfgOk').onclick=()=>$('dCfg').close();
+$('segBtn').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){cfg.buttons=b.dataset.k==='true';saveCfg();applyCfg();cfgSegs();}});
+$('segSecs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){cfg.secs=+b.dataset.s;saveCfg();cfgSegs();}});
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{if(S&&S.turn===0&&S.phase==='play'){render();armClock();}}));
+$('bRulesOk').onclick=()=>$('dRules').close();
+$('bAgain').onclick=()=>{$('dEnd').close();newGame(S.players.length-1,S.diff,S.mode||'clasico');};
+
+applyCfg();
+window.claude?.hot?.snapshot?.(()=>S);
+function start(data){
+  if(data&&data.players&&data.center){
+    S=data;S.mode=S.mode||'clasico';gen++;render();
+    if(S.phase==='fail')later(endFail,SHOW);else if(S.phase==='trio')later(endTrio,SHOW);else if(S.phase==='over')showEnd();else schedule();
+  }else newGame(3,'normal');
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script>
+// Instalable y sin conexión cuando se sirve desde su propio sitio (https o localhost)
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
+}
+</script>
+</body>
+</html>
