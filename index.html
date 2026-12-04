@@ -131,6 +131,33 @@ dialog p,dialog li{font-size:16px}
 .codein{text-transform:uppercase;letter-spacing:.25em;font:700 22px Fredoka,sans-serif;text-align:center;max-width:150px}
 .err{color:var(--bad);font-weight:800;margin:6px 0 0;min-height:1.4em}
 .hint{display:block;color:var(--mute);font-size:14px;text-align:center}
+/* start menu */
+.home{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 80% at 50% 35%,var(--felt),var(--bg) 60%,var(--felt2));overflow:auto}
+.home[hidden]{display:none}
+.home .box{display:grid;gap:12px;width:min(360px,100%);text-align:center}
+.home .logo svg{width:96px;height:96px}
+.home h1{justify-content:center;font-size:52px}
+.home .big{min-height:56px;font-size:18px;border-radius:14px}
+.home .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+body.athome{overflow:hidden}
+/* reactions */
+.rv,.me{position:relative}
+.bubble{position:absolute;z-index:6;top:-12px;right:12px;max-width:88%;background:#fff;color:#14202b;font:600 16px/1.2 Fredoka,sans-serif;padding:6px 12px;border-radius:14px;box-shadow:0 4px 0 #061a29;pointer-events:none}
+.bubble::after{content:'';position:absolute;bottom:-7px;left:18px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
+.bubble.new{animation:pop .3s ease-out}
+.reacts{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:15;width:min(520px,calc(100vw - 24px));max-height:62vh;overflow:auto;background:#0b2a42;border-radius:16px;padding:12px;box-shadow:0 12px 40px #000c;display:grid;gap:8px}
+.reacts[hidden]{display:none}
+.rg small{color:var(--mute);font-size:13px}
+.rl{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.rbtn{min-height:40px;padding:0 12px;border-radius:99px;border:1px solid #ffffff30;background:#ffffff14;font:600 15px Fredoka,sans-serif}
+.rbtn:hover{background:#ffffff26}
+#endReacts{justify-content:center;margin:10px 0 0}
+/* end of game: every card face up; full trios nobody found */
+.c.hint{box-shadow:0 0 0 3px var(--good),0 3px 0 #061a29}
+.status .btn{min-height:36px;padding:0 12px;font-size:14px}
+.status .rx{margin-left:auto}
+.fan.open{padding-left:0;flex-wrap:wrap;gap:3px}
+.fan.open .c{margin-left:0}
 </style>
 </head>
 <body>
@@ -141,16 +168,29 @@ dialog p,dialog li{font-size:16px}
     <div class="sp"></div>
     <button class="btn" id="bRules">Reglas</button>
     <button class="btn" id="bCfg">Ajustes</button>
-    <button class="btn" id="bOnline">En línea</button>
-    <button class="btn pri" id="bNew">Nueva partida</button>
+    <button class="btn" id="bOnline" hidden>Sala</button>
+    <button class="btn pri" id="bMenu">Menú</button>
   </header>
   <div class="status" id="status"></div>
   <section class="rivals" id="rivals" aria-label="Rivales"></section>
   <section class="mid">
-    <div class="panel"><h2>Centro (boca abajo)</h2><div class="pool" id="pool"></div></div>
+    <div class="panel"><h2 id="poolTitle">Centro (boca abajo)</h2><div class="pool" id="pool"></div></div>
     <div class="panel"><h2>Jugada de este turno</h2><div class="play" id="play"></div><ol class="log" id="log"></ol></div>
   </section>
   <section class="me" id="me" aria-label="Tu mano"></section>
+</div>
+<div class="reacts" id="reacts" role="dialog" aria-label="Reacciones" hidden></div>
+
+<div class="home" id="home" hidden>
+  <div class="box">
+    <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="8" width="16" height="23" rx="3" fill="#fbf7ee" transform="rotate(-14 11 20)"/><rect x="12" y="6" width="16" height="23" rx="3" fill="#ffc93c"/><rect x="21" y="8" width="16" height="23" rx="3" fill="#5fd39a" transform="rotate(14 29 20)"/></svg></div>
+    <h1>Tercia</h1>
+    <p class="hint" style="margin:0 0 8px">Junta tercias de memoria antes que los demás.</p>
+    <button class="btn pri big" id="hContinue" hidden>Continuar partida</button>
+    <button class="btn pri big" id="hSolo">Contra la computadora</button>
+    <button class="btn big" id="hOnline">En línea con amigos</button>
+    <div class="two"><button class="btn" id="hCfg">Ajustes</button><button class="btn" id="hRules">Reglas</button></div>
+  </div>
 </div>
 
 <dialog id="dNew">
@@ -181,6 +221,8 @@ dialog p,dialog li{font-size:16px}
   <div class="opts">
     <div><b>Botones Menor / Mayor</b><div class="seg" id="segBtn"></div><small>Siempre puedes tocar directamente la carta menor o mayor de cada mano.</small></div>
     <div><b>Tiempo para cada jugada</b><div class="seg" id="segSecs"></div><small>Se reinicia con cada carta que descubres. Si se acaba, pierdes el turno. En línea vale el tiempo del anfitrión.</small></div>
+    <div><b>Reacciones</b><div class="seg" id="segReact"></div><small>Globos como «¡Noooo!» o «Ya casi…» de los jugadores y de la computadora.</small></div>
+    <div><b>Vibración</b><div class="seg" id="segVibe"></div><small>Vibra cuando alguien reacciona o está por ganar (en Android).</small></div>
   </div>
   <div class="row"><button class="btn pri" id="bCfgOk">Listo</button></div>
 </dialog>
@@ -196,6 +238,8 @@ dialog p,dialog li{font-size:16px}
     <li><b>Modo clásico:</b> gana quien junte <b>tres tercias</b>, o quien consiga al instante la <b>tercia de 7</b>.</li>
     <li><b>Modo picante:</b> gana quien consiga la <b>tercia de 7</b> o <b>dos tercias enlazadas</b>: dos números que sumen 7 (1 y 6, 2 y 5, 3 y 4) o cuya diferencia sea 7 (1 y 8, 2 y 9, 3 y 10, 4 y 11, 5 y 12). Tres tercias sueltas no ganan.</li>
     <li><b>En línea:</b> en «En línea» uno crea la sala y comparte su código de 4 letras; los demás lo escriben en «Unirme». Se juega de 3 a 6 y la mesa se completa con la computadora si hace falta. Si el anfitrión sale, la partida termina; si sale otro, la computadora juega por él.</li>
+    <li><b>Reacciones:</b> con «💬 Reaccionar» mandas frases como «¡Noooo!» o «Ya casi…» que todos ven; la computadora también reacciona. Se apagan en Ajustes.</li>
+    <li><b>Al terminar</b> se voltean todas las cartas. En verde quedan las tercias cuyas tres cartas ya se habían visto y nadie juntó.</li>
   </ul>
   <div class="row"><button class="btn pri" id="bRulesOk">Entendido</button></div>
 </dialog>
@@ -204,7 +248,9 @@ dialog p,dialog li{font-size:16px}
   <div class="win" id="endTitle"></div>
   <p id="endText" style="text-align:center"></p>
   <ol class="rank" id="endRank"></ol>
-  <div class="row" style="justify-content:center"><button class="btn pri" id="bAgain">Jugar otra vez</button></div>
+  <div class="rl" id="endReacts"></div>
+  <p class="hint" id="endFeed" aria-live="polite" style="min-height:1.4em;margin:6px 0 0"></p>
+  <div class="row" style="justify-content:center"><button class="btn" id="bSeeTable">Ver la mesa</button><button class="btn" id="bEndMenu">Menú</button><button class="btn pri" id="bAgain">Jugar otra vez</button></div>
 </dialog>
 
 <script>
@@ -218,18 +264,30 @@ const DIFFS=[['facil','Olvidadiza'],['normal','Normal'],['dificil','Perfecta']];
 const MODES=[['clasico','Clásico'],['picante','Picante']];
 const STEP=800,SHOW=1700;
 // online: room ids live on the public PeerJS server; PROTO must match between host and guests
-const PROTO=1,PREFIX='tercia-sala-',ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ';
+const PROTO=2,PREFIX='tercia-sala-',ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ';
 // a phone that closes suddenly never says goodbye: everybody pings, and 15 s of silence means it left
 const BEAT=2000,SILENT=15000;
 // S = full game (offline, or the host's); V = what this screen shows (built from S, or sent by the host)
 let S=null,V=null,net=null,timer=null,gen=0,pick={bots:3,diff:'normal',mode:'clasico'};
+// offline the game waits while the menu is open; reactions are fixed phrases, sent by their index
+let paused=false,pending=null,bubbles={},threat=new Set(),lastSend=0;
+const REACTS=[
+  ['Al fallar',['¡Noooo!','¡Por uno!','¡Chin!','¡Ay, no!']],
+  ['Tercia',['¡Tercia!','¡Toma!','¡Órale!']],
+  ['Alguien va a ganar',['Ya casi…','¡Aguas!','¡Alguien que lo detenga!']],
+  ['Memoria',['¡Lo sabía!','Memoria de elefante']],
+  ['Tiempo',['¡Se me fue!','¿Qué número era?']],
+  ['Final',['¡La revancha!','Bien jugado','¡No manches!']],
+  ['Rápidas',['😂','😱','👏','🤔','🔥']]];
+const PHRASES=REACTS.flatMap(g=>g[1]);
+const GROUP=g=>{const off=REACTS.slice(0,g).reduce((a,x)=>a+x[1].length,0);return REACTS[g][1].map((_,k)=>off+k);};
 const linked=(a,b)=>a+b===7||Math.abs(a-b)===7;
 function winning(t,mode){
   if(t.includes(7))return true;
   if(mode==='picante')return t.some((a,i)=>t.some((b,j)=>i<j&&linked(a,b)));
   return t.length>=3;
 }
-let cfg={buttons:true,secs:5,name:''},clock=null,deadline=0;
+let cfg={buttons:true,secs:5,name:'',react:true,vibe:true},clock=null,deadline=0;
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('tercia-cfg')||'{}'));}catch(e){}
 function saveCfg(){try{localStorage.setItem('tercia-cfg',JSON.stringify(cfg));}catch(e){}}
 function applyCfg(){document.body.classList.toggle('hidebtn',!cfg.buttons);}
@@ -241,12 +299,13 @@ const diffName=d=>(DIFFS.find(x=>x[0]===d)||DIFFS[1])[1];
 
 function newGame(seats,mode='clasico',opt={}){
   gen++;clearTimeout(timer);stopClock();
+  paused=false;pending=null;bubbles={};$('reacts').hidden=true;hideHome();
   const ids=[...Array(36).keys()];
   for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
   const n=seats.length,[h,c]=DEAL[n];
   const players=seats.map((s,p)=>({name:s.name,color:p===0?ME:COLORS[p-1],kind:s.kind,diff:s.diff||'normal',pid:s.pid||null,hand:sortHand(ids.splice(0,h)),trios:[],mem:[]}));
   S={players,center:ids.splice(0,c),revealed:[],turn:Math.floor(Math.random()*n),phase:'play',mode,log:[],winner:null,last:null,
-     tick:0,gid:Math.random().toString(36).slice(2,8),online:!!opt.online,secs:opt.secs||0};
+     tick:0,gid:Math.random().toString(36).slice(2,8),online:!!opt.online,secs:opt.secs||0,seen:[]};
   addLog(`Empieza ${!S.online&&S.turn===0?'tu turno':players[S.turn].name}.`);
   sync();schedule();
 }
@@ -272,6 +331,7 @@ function reveal(src){
   if(src.t==='c'){id=S.center[src.i];if(id==null||isRev(id))return;}
   else{id=extreme(src.p,src.t);if(id==null)return;}
   S.revealed.push({id,src});S.tick++;
+  if(!S.seen.includes(id))S.seen.push(id);
   const what=src.t==='c'?'una carta del centro':`la ${src.t==='low'?'menor':'mayor'} ${who(src.p)}`;
   addLog(`${solo(S.turn)?'Descubres':S.players[S.turn].name+' descubre'} ${what}: ${val(id)}.`);
   S.players.forEach(pl=>{if(pl.kind==='bot'&&!pl.mem.includes(id))pl.mem.push(id);});
@@ -282,6 +342,8 @@ function reveal(src){
   sync();schedule();
 }
 function endFail(){
+  // a computer that had two alike and missed the third complains
+  if(S.players[S.turn].kind==='bot'&&S.revealed.length>=3)botSay(S.turn,0,.6,250);
   addLog(`${solo(S.turn)?'No hubo suerte':'Falló '+S.players[S.turn].name}. Las cartas regresan.`);
   S.revealed=[];forget();nextTurn();
 }
@@ -293,7 +355,15 @@ function endTrio(){
   }
   pl.trios.push(v);S.revealed=[];
   addLog(`${solo(S.turn)?'¡Ganas':'¡'+pl.name+' gana'} la tercia de ${v}!`);
-  if(winning(pl.trios,S.mode)){S.phase='over';S.winner=S.turn;sync();showEnd();return;}
+  const others=S.players.map((_,q)=>q).filter(q=>q!==S.turn&&S.players[q].kind==='bot');
+  const any=a=>a[Math.floor(Math.random()*a.length)];
+  if(winning(pl.trios,S.mode)){
+    S.phase='over';S.winner=S.turn;sync();showEnd();
+    if(others.length)botSay(any(others),5,.7,1300);
+    return;
+  }
+  if(pl.kind==='bot')botSay(S.turn,1,.5,250);
+  if(others.length&&nearWin(pl.trios,S.players.flatMap(p=>p.trios),S.mode))botSay(any(others),2,.6,1100);
   forget();nextTurn();
 }
 function forget(){
@@ -303,7 +373,7 @@ function nextTurn(){
   S.turn=(S.turn+1)%S.players.length;S.phase='play';S.last=null;S.tick++;
   sync();schedule();
 }
-function later(fn,ms){clearTimeout(timer);const g=gen;timer=setTimeout(()=>{if(g===gen)fn();},ms);}
+function later(fn,ms){clearTimeout(timer);const g=gen;timer=setTimeout(()=>{if(g!==gen)return;if(paused){pending=fn;return;}fn();},ms);}
 function schedule(){
   clearTimeout(timer);stopClock();
   if(S.phase!=='play')return;
@@ -318,7 +388,7 @@ function stopClock(){clearInterval(clock);clock=null;}
 function armClock(){
   stopClock();
   if(!V||V.turn!==0||V.phase!=='play'||!V.secs)return;
-  if(!V.online&&document.querySelector('dialog[open]'))return;
+  if(!V.online&&(paused||document.querySelector('dialog[open]')))return;
   deadline=Date.now()+V.secs*1000;tick();clock=setInterval(tick,100);
 }
 function drawClock(){
@@ -395,15 +465,15 @@ function botStep(){
 function view(seat){
   const n=S.players.length,rot=i=>(i-seat+n)%n,players=[];
   for(let k=0;k<n;k++){
-    const q=(k+seat)%n,pl=S.players[q],mine=q===seat;
+    const q=(k+seat)%n,pl=S.players[q],mine=q===seat||S.phase==='over';
     const open=pl.hand.map((id,j)=>isRev(id)?-1:j).filter(j=>j>=0);
-    players.push({name:pl.name,color:pl.color,kind:pl.kind==='bot'?'bot':'human',me:mine,trios:[...pl.trios],
+    players.push({name:pl.name,color:pl.color,kind:pl.kind==='bot'?'bot':'human',me:q===seat,trios:[...pl.trios],
       hand:pl.hand.map(id=>({id:mine||isRev(id)?id:-1,rev:isRev(id)})),
       low:open.length?open[0]:-1,high:open.length?open[open.length-1]:-1});
   }
   return {online:!!S.online,gid:S.gid,tick:S.tick,mode:S.mode,phase:S.phase,turn:rot(S.turn),winner:S.winner==null?null:rot(S.winner),
-    last:S.last,secs:S.online?S.secs:cfg.secs,log:S.log.slice(0,6),players,
-    center:S.center.map(id=>id==null?null:{id:isRev(id)?id:-1,rev:isRev(id)}),revealed:S.revealed.map(r=>r.id)};
+    last:S.last,secs:S.online?S.secs:cfg.secs,log:S.log.slice(0,6),players,seen:S.phase==='over'?[...S.seen]:[],
+    center:S.center.map(id=>id==null?null:{id:isRev(id)||S.phase==='over'?id:-1,rev:isRev(id)}),revealed:S.revealed.map(r=>r.id)};
 }
 // a guest never trusts the shape of what arrives
 function cleanView(v){
@@ -418,7 +488,7 @@ function cleanView(v){
   const n=players.length;
   return {online:true,gid:T(v.gid,12),tick:I(v.tick,0,1e9,0),mode:v.mode==='picante'?'picante':'clasico',
     phase:['play','fail','trio','over'].includes(v.phase)?v.phase:'play',turn:I(v.turn,0,n-1,0),winner:v.winner==null?null:I(v.winner,0,n-1,0),
-    last:I(v.last,0,35,null),secs:I(v.secs,0,60,0),log:A(v.log,6).map(s=>T(s,200)),players,
+    last:I(v.last,0,35,null),secs:I(v.secs,0,60,0),log:A(v.log,6).map(s=>T(s,200)),players,seen:A(v.seen,36).filter(x=>Number.isInteger(x)&&x>=0&&x<36),
     center:A(v.center,36).map(cd),revealed:A(v.revealed,3).map(x=>I(x,0,35,0))};
 }
 // show S here and send every guest its own view
@@ -435,7 +505,7 @@ function sync(){
 
 /* --- drawing --- */
 function card(id,o={}){
-  const cls=['c',o.sm?'sm':'',o.up?'up':'',o.flash?'flash':'',o.tap?'tap':''].join(' ');
+  const cls=['c',o.sm?'sm':'',o.up?'up':'',o.flash?'flash':'',o.tap?'tap':'',o.hint&&o.face?'hint':''].join(' ');
   if(id==null)return `<span class="${cls} gone"></span>`;
   const tag=o.btn?'button':'span',act=o.btn?` data-act='${o.btn}' ${o.dis?'disabled':''}`:'';
   if(!o.face)return `<${tag} class="${cls} back"${act} aria-label="${esc(o.label||'Carta boca abajo')}"></${tag}>`;
@@ -461,6 +531,7 @@ function renderIdle(){
 function render(){
   if(!V){renderIdle();return;}
   const my=V.turn===0&&V.phase==='play',P=V.players,cur=P[V.turn];
+  const hid=new Set(V.phase==='over'?hiddenTrios():[]),hint=id=>hid.has(val(id));
   $('modeTag').textContent=V.mode==='picante'?'Modo picante':'Modo clásico';
   $('modeTag').className='modetag'+(V.mode==='picante'?' hot':'');
   let msg;
@@ -470,27 +541,30 @@ function render(){
   else if(cur.me)msg=V.revealed.length?`Busca otro ${val(V.revealed[0])}.`:'Tu turno: descubre una carta.';
   else msg=`Turno de ${cur.name}…`;
   const clk=my&&V.secs?`<span class="clock" id="clock"><span>${V.secs} s</span><span class="bar"><i></i></span></span>`:'';
-  $('status').innerHTML=`<span class="dot" style="background:${col(cur.color)}"></span><span>${esc(msg)}</span><small>${V.log[0]?esc(V.log[0]):''}</small>${clk}`;
+  const res=V.phase==='over'?'<button class="btn" data-x="result">Ver resultado</button>':'';
+  const rb=cfg.react?`<button class="btn rx" data-x="reacts" aria-expanded="${!$('reacts').hidden}">💬 Reaccionar</button>`:'';
+  $('status').innerHTML=`<span class="dot" style="background:${col(cur.color)}"></span><span>${esc(msg)}</span><small>${V.log[0]?esc(V.log[0]):''}</small>${res}${rb}${clk}`;
   if(clock)drawClock();
   // rivals
   $('rivals').innerHTML=P.slice(1).map((pl,k)=>{
     const q=k+1;
     const fan=pl.hand.map((c,j)=>{
-      if(c.rev)return card(c.id,{face:1,sm:1,flash:c.id===V.last});
+      if(c.id>=0)return card(c.id,{face:1,sm:1,flash:c.rev&&c.id===V.last,hint:hint(c.id)});
       const side=my?sideAt(pl,j):null;
       return card(0,{sm:1,tap:!!side,btn:side?JSON.stringify({t:side,p:q}):null,label:side?`La ${side==='low'?'menor':'mayor'} de ${pl.name}`:''});
     }).join('');
-    return `<div class="rv ${V.turn===q?'on':''}">
+    return `<div class="rv ${V.turn===q?'on':''}">${bubble(q)}
       <div class="who">${face(pl.color,pl.trios.length>0)}<div><b>${esc(pl.name)}</b><br><span>${V.online&&pl.kind==='bot'?'Computadora · ':''}${pl.hand.length} cartas · ${pl.trios.length} tercias</span></div></div>
-      <div class="fan">${fan}</div>
+      <div class="fan${V.phase==='over'?' open':''}">${fan}</div>
       <div class="trios">${chips(pl.trios)}</div>
       <div class="asks"><button class="btn" data-act='{"t":"low","p":${q}}' ${my&&pl.low>=0?'':'disabled'}>Menor</button><button class="btn" data-act='{"t":"high","p":${q}}' ${my&&pl.high>=0?'':'disabled'}>Mayor</button></div>
     </div>`;}).join('');
   // pool: each slot keeps its fixed place; a taken card leaves an empty outline
+  $('poolTitle').textContent=V.phase==='over'?'Centro':'Centro (boca abajo)';
   const n=V.center.length,cols=n===8?4:3;
   $('pool').style.setProperty('--cols',cols);
   $('pool').innerHTML=V.center.map((c,i)=>{
-    const html=c==null?card(null):c.rev?card(c.id,{face:1,flash:c.id===V.last}):card(0,{btn:JSON.stringify({t:'c',i}),dis:!my});
+    const html=c==null?card(null):c.id>=0?card(c.id,{face:1,flash:c.rev&&c.id===V.last,hint:hint(c.id)}):card(0,{btn:JSON.stringify({t:'c',i}),dis:!my});
     return `<div style="grid-column:${i%cols+1};grid-row:${Math.floor(i/cols)+1}">${html}</div>`;
   }).join('');
   // play strip
@@ -499,13 +573,82 @@ function render(){
   // me
   const me=P[0];
   $('me').className='me '+(V.turn===0?'on':'');
-  $('me').innerHTML=`<div class="mehead">${face(me.color,me.trios.length>0)}<b style="font:600 18px Fredoka,sans-serif">Tu mano</b><div class="trios">${chips(me.trios)}</div><div class="sp"></div>
+  $('me').innerHTML=`${bubble(0)}<div class="mehead">${face(me.color,me.trios.length>0)}<b style="font:600 18px Fredoka,sans-serif">Tu mano</b><div class="trios">${chips(me.trios)}</div><div class="sp"></div>
     <button class="btn mybtn" data-act='{"t":"low","p":0}' ${my&&me.low>=0?'':'disabled'}>Mi menor</button>
     <button class="btn mybtn" data-act='{"t":"high","p":0}' ${my&&me.high>=0?'':'disabled'}>Mi mayor</button></div>
     <div class="hand">${me.hand.map((c,j)=>{
       const side=my&&!c.rev?sideAt(me,j):null;
-      return card(c.id,{face:1,up:c.rev,flash:c.id===V.last,tap:!!side,btn:side?JSON.stringify({t:side,p:0}):null});
+      return card(c.id,{face:1,up:c.rev,flash:c.id===V.last,tap:!!side,hint:hint(c.id),btn:side?JSON.stringify({t:side,p:0}):null});
     }).join('')||'<span style="color:var(--mute)">Sin cartas</span>'}</div>`;
+  checkThreat();
+}
+// trios nobody took although all three cards had been turned over at some point
+function hiddenTrios(){
+  const seen=new Set(V.seen||[]),cnt={},add=c=>{if(c&&c.id>=0&&seen.has(c.id)){const v=val(c.id);cnt[v]=(cnt[v]||0)+1;}};
+  V.players.forEach(p=>p.hand.forEach(add));V.center.forEach(add);
+  return Object.keys(cnt).filter(v=>cnt[v]===3).map(Number).sort((a,b)=>a-b);
+}
+const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];
+/* --- reactions --- */
+// one trio away from winning (the 7 is left out, or everybody would always be close)
+function nearWin(t,taken,mode){
+  if(mode==='picante')return t.some(a=>a!==7&&[7-a,a+7,a-7].some(w=>w>=1&&w<=12&&w!==a&&w!==7&&!taken.includes(w)));
+  return t.length>=2;
+}
+function buzz(p){if(cfg.vibe&&navigator.vibrate)try{navigator.vibrate(p);}catch(e){}}
+function checkThreat(){
+  if(!V||V.phase==='over')return;
+  const taken=V.players.flatMap(p=>p.trios);
+  V.players.forEach((p,k)=>{
+    const key=V.gid+':'+k;
+    if(k>0&&!threat.has(key)&&nearWin(p.trios,taken,V.mode)){threat.add(key);buzz([80,60,80]);}
+  });
+}
+function bubble(k){
+  const b=bubbles[k];
+  return b&&cfg.react?`<div class="bubble${Date.now()-b.t<300?' new':''}" data-k="${k}" role="status">${esc(PHRASES[b.i])}</div>`:'';
+}
+// k is the seat as this screen shows it (0 = you)
+function showBubble(k,i){
+  if(!cfg.react||!V||!V.players[k]||!(i>=0&&i<PHRASES.length))return;
+  const id=Math.random();
+  bubbles[k]={i,id,t:Date.now()};render();
+  if(k!==0)buzz(30);
+  if($('dEnd').open){const pl=V.players[k];$('endFeed').textContent=`${pl.me?'Tú':pl.name}: ${PHRASES[i]}`;}
+  setTimeout(()=>{if(bubbles[k]&&bubbles[k].id===id){delete bubbles[k];document.querySelectorAll(`.bubble[data-k="${k}"]`).forEach(e=>e.remove());}},2600);
+}
+// host or offline: show it here and pass it to every guest, turned to their seat
+function react(seat,i){
+  const pl=S&&S.players[seat];
+  if(!pl||!Number.isInteger(i)||i<0||i>=PHRASES.length)return;
+  if(Date.now()-(pl.rt||0)<1500)return;
+  pl.rt=Date.now();
+  showBubble(seat,i);
+  if(S.online&&net&&net.role==='host'){
+    const n=S.players.length;
+    S.players.forEach((p,q)=>{
+      if(p.kind!=='remote')return;
+      const g=net.guests.find(g=>g.conn.peer===p.pid);
+      if(g&&g.conn.open)g.conn.send({type:'react',p:(seat-q+n)%n,i});
+    });
+  }
+}
+function botSay(seat,g,prob,delay){
+  if(Math.random()>=prob)return;
+  const opts=GROUP(g),i=opts[Math.floor(Math.random()*opts.length)],gg=gen;
+  setTimeout(()=>{if(gg===gen&&S&&S.players[seat]&&S.players[seat].kind==='bot')react(seat,i);},delay);
+}
+function sendReact(i){
+  if(!V||Date.now()-lastSend<2000)return;
+  lastSend=Date.now();$('reacts').hidden=true;
+  if(net&&net.role==='guest'){if(net.conn&&net.conn.open)net.conn.send({type:'react',i});}
+  else if(S)react(0,i);
+  if(!$('dEnd').open)render();
+}
+function buildReacts(){
+  let k=0;
+  $('reacts').innerHTML=REACTS.map(([g,list])=>`<div class="rg"><small>${g}</small><div class="rl">${list.map(t=>`<button class="rbtn" data-r="${k++}">${esc(t)}</button>`).join('')}</div></div>`).join('');
+  $('endReacts').innerHTML=[...GROUP(5),...GROUP(6)].map(i=>`<button class="rbtn" data-r="${i}">${esc(PHRASES[i])}</button>`).join('');
 }
 function showEnd(){
   const P=V.players,w=P[V.winner];
@@ -515,8 +658,10 @@ function showEnd(){
   if(last===7)why='Con la tercia de 7.';
   else if(V.mode==='picante'){const o=w.trios.find(x=>x!==last&&linked(x,last))??last;why=`Con las tercias enlazadas ${Math.min(o,last)} y ${Math.max(o,last)} (${o+last===7?'suman 7':'su diferencia es 7'}).`;}
   else why=`Con tres tercias: ${w.trios.join(', ')}.`;
-  const guest=net&&net.role==='guest';
-  $('endText').textContent=why+(guest?' El anfitrión puede repartir otra vez.':'');
+  const guest=net&&net.role==='guest',hid=hiddenTrios();
+  const left=hid.length?` Se habían visto las tres cartas de${hid.length===1?'l':' los'} ${andList(hid)} y nadie juntó la tercia (en verde en la mesa).`:'';
+  $('endText').textContent=why+left+(guest?' El anfitrión puede repartir otra vez.':'');
+  $('endFeed').textContent='';$('endReacts').hidden=!cfg.react;
   // winner first; the rest by trios won, ties share a place (1, 2, 2, 4)
   const rest=P.map((p,i)=>({p,i})).filter(x=>x.i!==V.winner).sort((a,b)=>b.p.trios.length-a.p.trios.length);
   const rows=[{p:w,i:V.winner,pos:1}];
@@ -552,8 +697,8 @@ function netError(err){
 }
 function setErr(t){$('onErr').textContent=t||'';}
 function saveName(){const i=$('inName');if(i){cfg.name=i.value.trim().slice(0,16);saveCfg();}}
-function stopLocal(){gen++;clearTimeout(timer);stopClock();S=null;V=null;if($('dEnd').open)$('dEnd').close();render();}
-function offlineIfIdle(){if(!S&&!net)offlineGame(pick.bots,pick.diff,pick.mode);}
+function stopLocal(){gen++;clearTimeout(timer);stopClock();paused=false;pending=null;bubbles={};S=null;V=null;if($('dEnd').open)$('dEnd').close();render();}
+function offlineIfIdle(){if(!S&&!net)showHome();}
 function teardown(){
   if(!net)return;
   const n=net;net=null;
@@ -562,8 +707,8 @@ function teardown(){
   headerRender();
 }
 function headerRender(){
-  $('bOnline').textContent=net&&net.code?`Sala ${net.code}`:'En línea';
-  $('bNew').hidden=!!net;
+  $('bOnline').textContent=net&&net.code?`Sala ${net.code}`:'Sala';
+  $('bOnline').hidden=!net;
 }
 function lost(msg){
   if(!net)return;
@@ -589,7 +734,7 @@ async function hostRoom(){
   if(net)return;
   stopLocal();
   net={role:'host',guests:[],bots:[{diff:'normal'}],mode:pick.mode,ready:false,code:'',peer:null};
-  openRoom(0);lobbyRender();headerRender();
+  openRoom(0);lobbyRender();headerRender();hideHome();
 }
 function openRoom(tries){
   const code=Array.from({length:4},()=>ALPHA[Math.floor(Math.random()*ALPHA.length)]).join('');
@@ -638,9 +783,11 @@ function onGuestConn(peer,conn){
   conn.on('data',msg=>{
     if(!net||net.peer!==peer)return;
     const g=net.guests.find(g=>g.conn===conn);if(g)g.seen=Date.now();
-    if(!msg||typeof msg!=='object'||msg.type!=='act'||!S||!S.online)return;
+    if(!msg||typeof msg!=='object'||!S||!S.online)return;
     const q=S.players.findIndex(p=>p.kind==='remote'&&p.pid===conn.peer);
-    if(q>=0)onGuestAct(q,msg);
+    if(q<0)return;
+    if(msg.type==='act')onGuestAct(q,msg);
+    else if(msg.type==='react')react(q,msg.i);
   });
   conn.on('close',()=>dropGuest(conn));
   conn.on('error',()=>dropGuest(conn));
@@ -708,7 +855,7 @@ async function joinRoom(code){
     net.conn=conn;
     conn.on('open',()=>{
       if(!mine())return;
-      clearTimeout(to);net.state='connected';net.seen=Date.now();stopLocal();lobbyRender();
+      clearTimeout(to);net.state='connected';net.seen=Date.now();stopLocal();lobbyRender();hideHome();
       net.hb=setInterval(()=>{if(mine()&&Date.now()-net.seen>SILENT)lost('Se perdió la conexión con el anfitrión.');},BEAT);
     });
     conn.on('data',msg=>{if(!mine())return;net.seen=Date.now();onHostMsg(msg,fail);});
@@ -731,6 +878,7 @@ function onHostMsg(msg,fail){
   if(msg.type==='ping'){if(net.conn&&net.conn.open)net.conn.send({type:'pong'});return;}
   if(msg.type==='reject'){fail(String(msg.why||'El anfitrión no aceptó la conexión.').slice(0,200));return;}
   if(msg.type==='bye'){lost('El anfitrión cerró la sala.');return;}
+  if(msg.type==='react'){if(Number.isInteger(msg.p)&&Number.isInteger(msg.i))showBubble(msg.p,msg.i);return;}
   if(msg.type==='lobby'){net.lobby=cleanLobby(msg);if(!V)render();if($('dOnline').open)lobbyRender();return;}
   if(msg.type!=='state')return;
   const nv=cleanView(msg.v);
@@ -822,21 +970,64 @@ document.addEventListener('click',e=>{
 $('segBots').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b){pick.bots=+b.dataset.b;segs();}});
 $('segMode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){pick.mode=b.dataset.m;segs();}});
 $('segDiff').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){pick.diff=b.dataset.d;segs();}});
-$('bNew').onclick=()=>{if(net)return openOnline();stopClock();pick.mode=S?S.mode:pick.mode;segs();$('dNew').showModal();};
+$('bMenu').onclick=showHome;
 $('bOnline').onclick=openOnline;
+/* --- start menu --- */
+function showHome(){
+  $('reacts').hidden=true;
+  if(S&&!S.online&&S.phase!=='over'&&!paused){paused=true;stopClock();}
+  const cont=!!net||(!!V&&V.phase!=='over');
+  $('hContinue').hidden=!cont;
+  $('hContinue').textContent=net?'Volver a la sala':'Continuar partida';
+  $('hSolo').classList.toggle('pri',!cont);
+  $('home').hidden=false;document.body.classList.add('athome');
+}
+function hideHome(){
+  if($('home').hidden)return;
+  $('home').hidden=true;document.body.classList.remove('athome');
+  if(paused){
+    paused=false;
+    const f=pending;pending=null;
+    if(f)f();else if(S&&S.phase==='play')schedule();
+  }
+}
+$('hContinue').onclick=hideHome;
+$('hSolo').onclick=()=>{
+  if(net&&!confirm(net.role==='host'?'Se cerrará la sala para todos. ¿Jugar contra la computadora?':'Saldrás de la sala. ¿Jugar contra la computadora?'))return;
+  if(net)leaveRoom();
+  pick.mode=S?S.mode:pick.mode;segs();$('dNew').showModal();
+};
+$('hOnline').onclick=openOnline;
+$('hCfg').onclick=()=>{cfgSegs();$('dCfg').showModal();};
+$('hRules').onclick=()=>$('dRules').showModal();
+$('bSeeTable').onclick=()=>$('dEnd').close();
+$('bEndMenu').onclick=()=>{$('dEnd').close();showHome();};
+document.addEventListener('click',e=>{
+  const r=e.target.closest('[data-r]');
+  if(r){sendReact(+r.dataset.r);return;}
+  const x=e.target.closest('[data-x]');
+  if(x&&x.dataset.x==='reacts'){$('reacts').hidden=!$('reacts').hidden;x.setAttribute('aria-expanded',String(!$('reacts').hidden));return;}
+  if(x&&x.dataset.x==='result'){showEnd();return;}
+  if(!$('reacts').hidden&&!e.target.closest('#reacts'))$('reacts').hidden=true;
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('reacts').hidden)$('reacts').hidden=true;});
 $('bCancel').onclick=()=>$('dNew').close();
 $('bStart').onclick=()=>{$('dNew').close();offlineGame(pick.bots,pick.diff,pick.mode);};
 $('bRules').onclick=()=>{if(!V||!V.online)stopClock();$('dRules').showModal();};
 function cfgSegs(){
   $('segBtn').innerHTML=[[true,'Mostrar'],[false,'Ocultar']].map(([k,l])=>`<button aria-pressed="${cfg.buttons===k}" data-k="${k}">${l}</button>`).join('');
   $('segSecs').innerHTML=[[0,'Sin límite'],[5,'5 s'],[8,'8 s'],[10,'10 s'],[15,'15 s']].map(([k,l])=>`<button aria-pressed="${cfg.secs===k}" data-s="${k}">${l}</button>`).join('');
+  $('segReact').innerHTML=[[true,'Activadas'],[false,'Desactivadas']].map(([k,l])=>`<button aria-pressed="${cfg.react===k}" data-v="${k}">${l}</button>`).join('');
+  $('segVibe').innerHTML=[[true,'Sí'],[false,'No']].map(([k,l])=>`<button aria-pressed="${cfg.vibe===k}" data-v="${k}">${l}</button>`).join('');
 }
+$('segReact').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){cfg.react=b.dataset.v==='true';saveCfg();cfgSegs();if(!cfg.react){bubbles={};$('reacts').hidden=true;}render();}});
+$('segVibe').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){cfg.vibe=b.dataset.v==='true';saveCfg();cfgSegs();buzz(40);}});
 $('bCfg').onclick=()=>{if(!V||!V.online)stopClock();cfgSegs();$('dCfg').showModal();};
 $('bCfgOk').onclick=()=>$('dCfg').close();
 $('segBtn').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){cfg.buttons=b.dataset.k==='true';saveCfg();applyCfg();cfgSegs();}});
 $('segSecs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){cfg.secs=+b.dataset.s;saveCfg();cfgSegs();}});
 // offline the clock waits while a window is open, and starts again when it closes
-document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{if(S&&!S.online&&S.turn===0&&S.phase==='play'){sync();armClock();}}));
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{if(S&&!S.online&&!paused&&S.turn===0&&S.phase==='play'){sync();armClock();}}));
 $('bRulesOk').onclick=()=>$('dRules').close();
 $('bAgain').onclick=()=>{
   $('dEnd').close();
@@ -844,16 +1035,16 @@ $('bAgain').onclick=()=>{
   else if(!net&&S)offlineGame(S.players.length-1,pick.diff,S.mode||'clasico');
 };
 
-applyCfg();headerRender();
+applyCfg();headerRender();buildReacts();
 window.claude?.hot?.snapshot?.(()=>S);
 function start(data){
   if(data&&data.players&&data.center){
     // a saved game always comes back offline (older saves had no kind/diff per player)
-    S=data;S.mode=S.mode||'clasico';S.tick=S.tick||0;S.gid=S.gid||'local';S.online=false;
+    S=data;S.mode=S.mode||'clasico';S.tick=S.tick||0;S.gid=S.gid||'local';S.seen=S.seen||[];S.online=false;
     S.players.forEach((pl,i)=>{if(!pl.kind)pl.kind=pl.human||i===0?'me':'bot';if(pl.kind==='remote')pl.kind='bot';pl.diff=pl.diff||S.diff||'normal';});
     gen++;sync();
     if(S.phase==='fail')later(endFail,SHOW);else if(S.phase==='trio')later(endTrio,SHOW);else if(S.phase==='over')showEnd();else schedule();
-  }else offlineGame(3,'normal','clasico');
+  }else{render();showHome();}
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

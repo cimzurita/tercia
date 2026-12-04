@@ -6,6 +6,11 @@ o en línea con amigos, cada quien en su celular.
 
 Es una aplicación web instalable: un solo `index.html`, sin compilación.
 
+Al abrir muestra un menú (contra la computadora, en línea, ajustes y reglas); la partida no empieza sola.
+Durante el juego hay reacciones con frases fijas («¡Noooo!», «Ya casi…», «¡Órale!»…) que en línea ven
+todos y que la computadora también usa, con vibración opcional en Android. Al terminar se voltean todas
+las cartas y se marcan en verde las tercias que ya se habían visto completas y nadie juntó.
+
 ## Archivos
 
 | Archivo | Para qué sirve |
