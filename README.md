@@ -1,9 +1,10 @@
 # Tercia
 
 Juego de cartas de memoria para celular: descubre la carta menor o mayor de cada mano, o una del
-centro, y junta tercias antes que los rivales de la computadora. Modos clásico y picante.
+centro, y junta tercias antes que tus rivales. Modos clásico y picante. Se juega contra la computadora
+o en línea con amigos, cada quien en su celular.
 
-Es una aplicación web instalable: un solo `index.html`, sin dependencias ni compilación.
+Es una aplicación web instalable: un solo `index.html`, sin compilación.
 
 ## Archivos
 
@@ -13,6 +14,20 @@ Es una aplicación web instalable: un solo `index.html`, sin dependencias ni com
 | `manifest.webmanifest` | Nombre, ícono y colores al instalarla en el celular |
 | `sw.js` | Permite jugar sin conexión |
 | `icons/` | Íconos (`icon.svg` es el original; los PNG salen de él) |
+| `vendor/peerjs.min.js` | [PeerJS](https://peerjs.com) 1.5.5 (licencia MIT, en `vendor/peerjs-LICENSE.txt`) para el juego en línea; solo se carga al abrir «En línea» |
+
+## Juego en línea
+
+- Uno abre **En línea → Crear sala** y comparte el código de 4 letras; los demás lo escriben en **Unirme**.
+- De 3 a 6 jugadores. El anfitrión completa la mesa con la computadora y elige la memoria de cada una
+  (Olvidadiza, Normal o Perfecta) y el modo.
+- Los celulares se conectan directo entre sí (WebRTC). El servidor público de PeerJS solo los presenta
+  (y retransmite si una red no permite la conexión directa); no guarda partidas.
+- El celular del anfitrión lleva la partida: cada invitado recibe solo su mano y las cartas descubiertas,
+  así que nadie puede ver cartas ajenas desde su celular. El tiempo por jugada es el del anfitrión.
+- Si un invitado se sale o deja de responder 15 s, la computadora juega en su lugar. Si el anfitrión
+  sale, la sala se cierra para todos. Quien llega con la partida empezada entra al terminar.
+- Necesita internet; sin conexión se sigue jugando contra la computadora.
 
 ## Probar en la computadora
 
