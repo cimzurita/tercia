@@ -256,7 +256,8 @@ body.athome{overflow:hidden}
 </dialog>
 
 <script src="supabase-config.js?v=5"></script>
-<script src="cuenta.js?v=5"></script>
+<script src="cuenta.js?v=6"></script>
+<script src="voz.js?v=6"></script>
 <script>
 {
 const HUES=['#e23d3d','#f0782b','#d9a400','#7ab51d','#1e9e5a','#14a3a3','#1f7fd6','#4a55d8','#8a4bd6','#c4469e','#9a5b2e','#3c4a57'];
@@ -284,7 +285,9 @@ const REACTS=[
   ['Memoria',['¡Lo sabía!','Memoria de elefante']],
   ['Tiempo',['¡Se me fue!','¿Qué número era?']],
   ['Final',['¡La revancha!','Bien jugado','¡No manches!']],
-  ['Rápidas',['😂','😱','👏','🤔','🔥']]];
+  ['Rápidas',['😂','😱','👏','🤔','🔥']],
+  // {t} = quien tiene el turno, tal como lo ve cada pantalla (va al final para no mover los índices)
+  ['Para apurar',['¡Ándale, {t}!','Es para hoy, {t}','¿Te dormiste, {t}?','¡Tic tac, {t}!','¡Muévete, {t}!','Ya me dio sueño, {t}']]];
 const PHRASES=REACTS.flatMap(g=>g[1]);
 const GROUP=g=>{const off=REACTS.slice(0,g).reduce((a,x)=>a+x[1].length,0);return REACTS[g][1].map((_,k)=>off+k);};
 const linked=(a,b)=>a+b===7||Math.abs(a-b)===7;
@@ -645,17 +648,25 @@ function checkThreat(){
     if(k>0&&!threat.has(key)&&nearWin(p.trios,taken,V.mode)){threat.add(key);buzz([80,60,80]);}
   });
 }
+// la frase con el nombre de quien tiene el turno; sin nombre si es quien la dice o no hay turno
+function frase(i,k){
+  const t=PHRASES[i];
+  if(!t.includes('{t}'))return t;
+  const q=!V||V.phase!=='play'?-1:V.turn;
+  const pl=V&&V.players[q],n=!pl||q===k?'':q===0?'tú':pl.name;
+  return n?t.replace('{t}',n):t.replace(', {t}','');
+}
 function bubble(k){
   const b=bubbles[k];
-  return b&&cfg.react?`<div class="bubble${Date.now()-b.t<300?' new':''}" data-k="${k}" role="status">${esc(PHRASES[b.i])}</div>`:'';
+  return b&&cfg.react?`<div class="bubble${Date.now()-b.t<300?' new':''}" data-k="${k}" role="status">${esc(b.txt)}</div>`:'';
 }
 // k is the seat as this screen shows it (0 = you)
 function showBubble(k,i){
   if(!cfg.react||!V||!V.players[k]||!(i>=0&&i<PHRASES.length))return;
-  const id=Math.random();
-  bubbles[k]={i,id,t:Date.now()};render();
+  const id=Math.random(),txt=frase(i,k);
+  bubbles[k]={i,id,txt,t:Date.now()};render();
   if(k!==0)buzz(30);
-  if($('dEnd').open){const pl=V.players[k];$('endFeed').textContent=`${pl.me?'Tú':pl.name}: ${PHRASES[i]}`;}
+  if($('dEnd').open){const pl=V.players[k];$('endFeed').textContent=`${pl.me?'Tú':pl.name}: ${txt}`;}
   setTimeout(()=>{if(bubbles[k]&&bubbles[k].id===id){delete bubbles[k];document.querySelectorAll(`.bubble[data-k="${k}"]`).forEach(e=>e.remove());}},2600);
 }
 // host or offline: show it here and pass it to every guest, turned to their seat
@@ -743,7 +754,7 @@ function stopLocal(){gen++;clearTimeout(timer);stopClock();paused=false;pending=
 function offlineIfIdle(){if(!S&&!net)showHome();}
 function teardown(){
   if(!net)return;
-  const n=net;net=null;
+  if(window.Voz)Voz.desconectar();const n=net;net=null;
   clearInterval(n.hb);
   try{n.peer.destroy();}catch(e){}
   headerRender();
@@ -764,7 +775,7 @@ function leaveRoom(){
     const gs=net.guests.slice(),peer=net.peer;
     clearInterval(net.hb);
     gs.forEach(g=>{try{if(g.conn.open)g.conn.send({type:'bye'});}catch(e){}});
-    net=null;headerRender();setTimeout(()=>{try{peer.destroy();}catch(e){}},400);
+    Voz.desconectar();net=null;headerRender();setTimeout(()=>{try{peer.destroy();}catch(e){}},400);
     if(S&&S.online)stopLocal();
   }else{teardown();stopLocal();}
   setErr('');lobbyRender();offlineIfIdle();
@@ -785,7 +796,10 @@ function openRoom(tries){
   const mine=()=>net&&net.peer===peer;
   peer.on('open',()=>{
     if(!mine())return;
-    net.ready=true;lobbyChanged();if(!V)render();
+    net.ready=true;
+    // voz: el anfitrión lleva la lista y la reparte a todos
+    Voz.conectar({peer,anfitrion:true,nombre:myName(),difundir:m=>{if(mine())net.guests.forEach(g=>{if(g.conn.open)g.conn.send(m);});}});
+    lobbyChanged();if(!V)render();
     clearInterval(net.hb);
     net.hb=setInterval(()=>{
       if(!mine())return;
@@ -825,6 +839,7 @@ function onGuestConn(peer,conn){
   conn.on('data',msg=>{
     if(!net||net.peer!==peer)return;
     const g=net.guests.find(g=>g.conn===conn);if(g)g.seen=Date.now();
+    if(msg&&msg.type==='voz'){Voz.deInvitado(conn.peer,msg);return;}
     if(!msg||typeof msg!=='object'||!S||!S.online)return;
     const q=S.players.findIndex(p=>p.kind==='remote'&&p.pid===conn.peer);
     if(q<0)return;
@@ -845,7 +860,7 @@ function dropGuest(conn){
   if(!net||net.role!=='host')return;
   const k=net.guests.findIndex(g=>g.conn===conn);
   if(k<0)return;
-  net.guests.splice(k,1);
+  net.guests.splice(k,1);Voz.quitar(conn.peer);
   if(S&&S.online){
     const q=S.players.findIndex(p=>p.kind==='remote'&&p.pid===conn.peer);
     if(q>=0){
@@ -867,6 +882,7 @@ function lobbyChanged(){
   if(!V)render();
   const players=lobbySeats();
   net.guests.forEach((g,i)=>{if(g.conn.open)g.conn.send({type:'lobby',code:net.code,mode:net.mode,players,you:i+1,playing:playing()});});
+  Voz.repartir();
 }
 function deal(){
   if(!net||net.role!=='host'||!net.ready)return;
@@ -898,6 +914,7 @@ async function joinRoom(code){
     conn.on('open',()=>{
       if(!mine())return;
       clearTimeout(to);net.state='connected';net.seen=Date.now();stopLocal();lobbyRender();hideHome();
+      Voz.conectar({peer,nombre:cfg.name||'Invitado',enviar:m=>{if(conn.open)conn.send(m);}});
       net.hb=setInterval(()=>{if(mine()&&Date.now()-net.seen>SILENT)lost('Se perdió la conexión con el anfitrión.');},BEAT);
     });
     conn.on('data',msg=>{if(!mine())return;net.seen=Date.now();onHostMsg(msg,fail);});
@@ -921,6 +938,7 @@ function onHostMsg(msg,fail){
   if(msg.type==='reject'){fail(String(msg.why||'El anfitrión no aceptó la conexión.').slice(0,200));return;}
   if(msg.type==='bye'){lost('El anfitrión cerró la sala.');return;}
   if(msg.type==='react'){if(Number.isInteger(msg.p)&&Number.isInteger(msg.i))showBubble(msg.p,msg.i);return;}
+  if(msg.type==='voz-lista'){Voz.lista(msg);return;}
   if(msg.type==='lobby'){net.lobby=cleanLobby(msg);if(!V)render();if($('dOnline').open)lobbyRender();return;}
   if(msg.type==='partida'){
     const d=msg.datos,q=msg.asiento;
@@ -1057,7 +1075,7 @@ document.addEventListener('click',e=>{
   const r=e.target.closest('[data-r]');
   if(r){sendReact(+r.dataset.r);return;}
   const x=e.target.closest('[data-x]');
-  if(x&&x.dataset.x==='reacts'){$('reacts').hidden=!$('reacts').hidden;x.setAttribute('aria-expanded',String(!$('reacts').hidden));return;}
+  if(x&&x.dataset.x==='reacts'){$('reacts').hidden=!$('reacts').hidden;if(!$('reacts').hidden)$('reacts').querySelectorAll('[data-r]').forEach(b=>b.textContent=frase(+b.dataset.r,0));x.setAttribute('aria-expanded',String(!$('reacts').hidden));return;}
   if(x&&x.dataset.x==='result'){showEnd();return;}
   if(!$('reacts').hidden&&!e.target.closest('#reacts'))$('reacts').hidden=true;
 });
