@@ -191,6 +191,7 @@ body.athome{overflow:hidden}
     <button class="btn big" id="hOnline">En línea con amigos</button>
     <div class="two"><button class="btn" id="hGames">Partidas</button><button class="btn" id="hRank">Ranking</button></div>
     <div class="two"><button class="btn" id="hCfg">Ajustes</button><button class="btn" id="hRules">Reglas</button></div>
+    <button class="btn" id="hFriends">👥 Amigos</button>
     <button class="btn" id="hAcct">👤 Crear mi jugador</button>
   </div>
 </div>
@@ -762,6 +763,7 @@ function teardown(){
 function headerRender(){
   $('bOnline').textContent=net&&net.code?`Sala ${net.code}`:'Sala';
   $('bOnline').hidden=!net;
+  Juegos.presencia();
 }
 function lost(msg){
   if(!net)return;
@@ -1172,7 +1174,18 @@ $('bReplay').onclick=()=>{
 $('hGames').onclick=()=>Juegos.abrir('partidas');
 $('hRank').onclick=()=>Juegos.abrir('ranking');
 $('hAcct').onclick=()=>Juegos.abrir('cuenta');
-Juegos.init({juego:'tercia',boton:'hAcct',verRepeticion:watchReplay,nombre:()=>cfg.name,
+$('hFriends').onclick=()=>Juegos.abrir('amigos');
+// sala abierta o a la que ya entré, para que mis amigos la vean y puedan unirse
+function roomCode(){return net&&net.code&&(net.role==='host'?net.ready:net.state==='connected')?net.code:null;}
+// unirse a la sala de un amigo (desde la lista de amigos, una invitación o ?sala=)
+function joinFriend(code){
+  if(net&&net.code===code){openOnline();return;}
+  if(net&&!confirm(net.role==='host'?'Se cerrará tu sala para todos. ¿Unirte a la de tu amigo?':'Saldrás de la sala actual. ¿Unirte a la de tu amigo?'))return;
+  if(Juegos.visor.activo)Juegos.visor.cerrar();
+  if(net)leaveRoom();
+  openOnline();const i=$('inCode');if(i)i.value=code;joinRoom(code);
+}
+Juegos.init({juego:'tercia',boton:'hAcct',botonAmigos:'hFriends',sala:roomCode,unirse:joinFriend,verRepeticion:watchReplay,nombre:()=>cfg.name,
   modo:m=>m==='picante'?'Picante':'Clásico',
   alCambiar:c=>{if(c&&!cfg.name){cfg.name=c.nombre;saveCfg();}}});
 

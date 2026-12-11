@@ -20,7 +20,7 @@ las cartas y se marcan en verde las tercias que ya se habían visto completas y 
 | `sw.js` | Permite jugar sin conexión |
 | `icons/` | Íconos (`icon.svg` es el original; los PNG salen de él) |
 | `vendor/peerjs.min.js` | [PeerJS](https://peerjs.com) 1.5.5 (licencia MIT, en `vendor/peerjs-LICENSE.txt`) para el juego en línea; solo se carga al abrir «En línea» |
-| `cuenta.js` | Jugadores, partidas guardadas, ranking y visor de repeticiones (el mismo archivo que en Monstruos del Clóset) |
+| `cuenta.js` | Jugadores, partidas guardadas, ranking, amigos en línea y visor de repeticiones (el mismo archivo que en Monstruos del Clóset) |
 | `supabase-config.js` | Dirección y llave pública del proyecto de Supabase (vacío = sin cuentas) |
 
 ## Jugadores, partidas y repeticiones
@@ -31,7 +31,8 @@ carta por carta con todo a la vista (botones Anterior y Siguiente, barra y repro
 Funciona sin internet: las últimas 30 quedan en el celular.
 
 Con Supabase, además hay jugador (solo un nombre, sin correo; sirve también para Monstruos del Clóset),
-partidas en la nube y **Ranking**. Es el mismo proyecto de Supabase que el de Monstruos del Clóset:
+partidas en la nube, **Ranking** y **Amigos** (los mismos que en Monstruos del Clóset, con quién
+está en línea y en qué sala, para unirte o invitarlo). Es el mismo proyecto de Supabase que el de Monstruos del Clóset:
 el esquema y los pasos para configurarlo están en ese repositorio (`supabase/esquema.sql` y su README).
 Aquí solo hay que llenar `supabase-config.js` con los mismos datos.
 
