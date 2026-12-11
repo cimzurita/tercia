@@ -32,7 +32,7 @@ Funciona sin internet: las últimas 30 quedan en el celular.
 
 Con Supabase, además hay jugador (solo un nombre, sin correo; sirve también para Monstruos del Clóset),
 partidas en la nube, **Ranking** y **Amigos** (los mismos que en Monstruos del Clóset, con quién
-está en línea y en qué sala, para unirte o invitarlo) y **Buzón** de solicitudes e invitaciones. Es el mismo proyecto de Supabase que el de Monstruos del Clóset:
+está en línea y en qué sala, para unirte o invitarlo), **Buzón** de solicitudes e invitaciones y **Perfil** con estadísticas, logros (9 propios de Tercia más los generales), puntos G y trofeos. Es el mismo proyecto de Supabase que el de Monstruos del Clóset:
 el esquema y los pasos para configurarlo están en ese repositorio (`supabase/esquema.sql` y su README).
 Aquí solo hay que llenar `supabase-config.js` con los mismos datos.
 
