@@ -47,7 +47,7 @@ header .sp{flex:1}
 .rv{background:#00000028;border:2px solid transparent;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .rv.on{border-color:var(--acc);background:#ffc93c14}
 .who{display:flex;align-items:center;gap:8px}
-.who svg{width:36px;height:36px;flex:none}
+.who svg{width:40px;height:40px;flex:none}
 .who b{font:600 17px Fredoka,sans-serif}
 .who span{font-size:13px;color:var(--mute)}
 .fan{display:flex;align-items:flex-end;min-height:46px;padding-left:12px}
@@ -67,7 +67,7 @@ header .sp{flex:1}
 .me.on{border-color:var(--acc)}
 .mehead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .mehead .sp{flex:1}
-.mehead svg{width:36px;height:36px;flex:none}
+.mehead svg{width:42px;height:42px;flex:none}
 .hand{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
 /* cards */
 .c{position:relative;width:62px;height:88px;border-radius:10px;flex:none;border:0;padding:0;display:grid;place-items:center;transition:transform .25s}
@@ -134,6 +134,8 @@ dialog p,dialog li{font-size:16px}
 /* start menu */
 .home{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 80% at 50% 35%,var(--felt),var(--bg) 60%,var(--felt2));overflow:auto}
 .home[hidden]{display:none}
+.home .ver{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));font-size:12px;color:var(--mute);opacity:.85;font-variant-numeric:tabular-nums;pointer-events:none}
+.home .ver b{color:var(--acc);font-weight:800}
 .home .box{display:grid;gap:12px;width:min(360px,100%);text-align:center}
 .home .logo svg{width:96px;height:96px}
 .home h1{justify-content:center;font-size:52px}
@@ -196,6 +198,7 @@ body.athome{overflow:hidden}
     <button class="btn" id="hTut">🎓 Tutorial</button>
     <button class="btn" id="hAcct">👤 Crear mi jugador</button>
   </div>
+  <small class="ver" id="hVer" aria-live="polite"></small>
 </div>
 
 <dialog id="dNew">
@@ -260,7 +263,8 @@ body.athome{overflow:hidden}
 </dialog>
 
 <script src="supabase-config.js?v=5"></script>
-<script src="cuenta.js?v=8"></script>
+<script src="avatar.js?v=1"></script>
+<script src="cuenta.js?v=9"></script>
 <script src="voz.js?v=6"></script>
 <script>
 {
@@ -273,6 +277,8 @@ const DIFFS=[['facil','Olvidadiza'],['normal','Normal'],['dificil','Perfecta']];
 const MODES=[['clasico','Clásico'],['picante','Picante']];
 const STEP=800,SHOW=1700;
 // online: room ids live on the public PeerJS server; PROTO must match between host and guests
+// la versión que se ve en el inicio: súbela junto con VERSION de sw.js ('tercia-v…')
+const APP_VERSION='16';
 const PROTO=3,PREFIX='tercia-sala-',ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ';
 // a phone that closes suddenly never says goodbye: everybody pings, and 15 s of silence means it left
 const BEAT=2000,SILENT=15000;
@@ -316,7 +322,7 @@ function makeGame(seats,mode,opt,deal,turn){
   if(Array.isArray(deal)&&deal.length===36)ids=deal.slice();
   else for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
   const order=ids.slice(),n=seats.length,[h,c]=DEAL[n];
-  const players=seats.map((s,p)=>({name:s.name,color:p===0?ME:COLORS[p-1],kind:s.kind,diff:s.diff||'normal',pid:s.pid||null,hand:sortHand(ids.splice(0,h)),trios:[],mem:[],feats:{},turnos:0,ultimaTercia:-9,fueUltimo:false}));
+  const players=seats.map((s,p)=>({name:s.name,color:p===0?ME:COLORS[p-1],kind:s.kind,diff:s.diff||'normal',pid:s.pid||null,av:s.av||null,hand:sortHand(ids.splice(0,h)),trios:[],mem:[],feats:{},turnos:0,ultimaTercia:-9,fueUltimo:false}));
   const G={players,center:ids.splice(0,c),revealed:[],turn:Number.isInteger(turn)?turn:Math.floor(Math.random()*n),phase:'play',mode,log:[],winner:null,last:null,
      tick:0,gid:Math.random().toString(36).slice(2,8),online:!!opt.online,secs:opt.secs||0,seen:[]};
   // repetición: el reparto, quién empezó y cada carta que se descubre
@@ -332,9 +338,11 @@ function newGame(seats,mode='clasico',opt={}){
   sync();schedule();
 }
 const myUid=()=>{const c=Juegos.cuenta();return c?c.id:null;};
+const myAv=()=>Juegos.miAvatar()||(window.Avatar?Avatar.deNombre(myName()):null);
+const cleanAv=a=>window.Avatar&&a&&typeof a==='object'&&!Array.isArray(a)?Avatar.normalizar(a):null;
 function offlineGame(bots,diff,mode){
   if($('dEnd').open)$('dEnd').close();
-  newGame([{name:'Tú',kind:'me',uid:myUid()},...NAMES.slice(0,bots).map(name=>({name,kind:'bot',diff}))],mode);
+  newGame([{name:'Tú',kind:'me',uid:myUid(),av:myAv()},...NAMES.slice(0,bots).map(name=>({name,kind:'bot',diff}))],mode);
 }
 /* --- tutorial: una partida corta contra dos computadoras olvidadizas con consejos en el momento justo --- */
 const TUTKEY='tercia-tutorial';
@@ -582,7 +590,7 @@ function view(seat,all){
   for(let k=0;k<n;k++){
     const q=(k+seat)%n,pl=S.players[q],mine=all||q===seat||S.phase==='over';
     const open=pl.hand.map((id,j)=>isRev(id)?-1:j).filter(j=>j>=0);
-    players.push({name:pl.name,color:pl.color,kind:pl.kind==='bot'?'bot':'human',me:q===seat,trios:[...pl.trios],
+    players.push({name:pl.name,color:pl.color,kind:pl.kind==='bot'?'bot':'human',me:q===seat,av:pl.av||null,trios:[...pl.trios],
       hand:pl.hand.map(id=>({id:mine||isRev(id)?id:-1,rev:isRev(id)})),
       low:open.length?open[0]:-1,high:open.length?open[open.length-1]:-1});
   }
@@ -597,7 +605,7 @@ function cleanView(v){
   const A=(a,max)=>Array.isArray(a)?a.slice(0,max):[];
   const T=(s,max)=>String(s??'').slice(0,max);
   const cd=c=>c&&typeof c==='object'?{id:I(c.id,-1,35,-1),rev:!!c.rev}:null;
-  const players=A(v.players,6).map(p=>(p=p||{},{name:T(p.name,24),color:col(p.color),kind:p.kind==='bot'?'bot':'human',me:!!p.me,
+  const players=A(v.players,6).map(p=>(p=p||{},{name:T(p.name,24),color:col(p.color),kind:p.kind==='bot'?'bot':'human',me:!!p.me,av:cleanAv(p.av),
     trios:A(p.trios,12).map(x=>I(x,1,12,1)),hand:A(p.hand,36).map(cd).filter(Boolean),low:I(p.low,-1,35,-1),high:I(p.high,-1,35,-1)}));
   if(players.length<2)return null;
   const n=players.length;
@@ -646,7 +654,9 @@ function card(id,o={}){
   return `<${tag} class="${cls} face"${act} style="--hue:${HUES[v-1]}" aria-label="Carta ${v}"><span class="pip a"></span><span class="n">${v}</span><span class="pip b"></span></${tag}>`;
 }
 const sideAt=(pl,j)=>j===pl.low?'low':j===pl.high?'high':null;
-function face(color,eyes){
+// la cabeza del avatar de cada jugador (las computadoras tienen uno fijo según su nombre)
+function face(color,eyes,pl){
+  if(window.Avatar&&pl)return Avatar.dibujar(pl.av||Avatar.deNombre(pl.name),{cabeza:true,quieto:true,borde:col(color)});
   return `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17" fill="${col(color)}"/><circle cx="18" cy="22" r="11" fill="#00000018"/><circle cx="12.5" cy="15" r="2.6" fill="#14202b"/><circle cx="23.5" cy="15" r="2.6" fill="#14202b"/><path d="M12 ${eyes?23:22} Q18 ${eyes?28:25} 24 ${eyes?23:22}" stroke="#14202b" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`;
 }
 function chips(t){
@@ -687,7 +697,7 @@ function render(){
       return card(0,{sm:1,tap:!!side,btn:side?JSON.stringify({t:side,p:q}):null,label:side?`La ${side==='low'?'menor':'mayor'} de ${pl.name}`:''});
     }).join('');
     return `<div class="rv ${V.turn===q?'on':''}">${bubble(q)}
-      <div class="who">${face(pl.color,pl.trios.length>0)}<div><b>${esc(pl.name)}</b><br><span>${V.online&&pl.kind==='bot'?'Computadora · ':''}${pl.hand.length} cartas · ${pl.trios.length} tercias</span></div></div>
+      <div class="who">${face(pl.color,pl.trios.length>0,pl)}<div><b>${esc(pl.name)}</b><br><span>${V.online&&pl.kind==='bot'?'Computadora · ':''}${pl.hand.length} cartas · ${pl.trios.length} tercias</span></div></div>
       <div class="fan${V.phase==='over'?' open':''}">${fan}</div>
       <div class="trios">${chips(pl.trios)}</div>
       <div class="asks"><button class="btn" data-act='{"t":"low","p":${q}}' ${my&&pl.low>=0?'':'disabled'}>Menor</button><button class="btn" data-act='{"t":"high","p":${q}}' ${my&&pl.high>=0?'':'disabled'}>Mayor</button></div>
@@ -706,7 +716,7 @@ function render(){
   // me
   const me=P[0];
   $('me').className='me '+(V.turn===0?'on':'');
-  $('me').innerHTML=`${bubble(0)}<div class="mehead">${face(me.color,me.trios.length>0)}<b style="font:600 18px Fredoka,sans-serif">${me.me?'Tu mano':'Mano de '+esc(me.name)}</b><div class="trios">${chips(me.trios)}</div><div class="sp"></div>
+  $('me').innerHTML=`${bubble(0)}<div class="mehead">${face(me.color,me.trios.length>0,me)}<b style="font:600 18px Fredoka,sans-serif">${me.me?'Tu mano':'Mano de '+esc(me.name)}</b><div class="trios">${chips(me.trios)}</div><div class="sp"></div>
     <button class="btn mybtn" data-act='{"t":"low","p":0}' ${my&&me.low>=0?'':'disabled'}>Mi menor</button>
     <button class="btn mybtn" data-act='{"t":"high","p":0}' ${my&&me.high>=0?'':'disabled'}>Mi mayor</button></div>
     <div class="hand">${me.hand.map((c,j)=>{
@@ -807,7 +817,7 @@ function showEnd(){
   const rest=P.map((p,i)=>({p,i})).filter(x=>x.i!==V.winner).sort((a,b)=>b.p.trios.length-a.p.trios.length);
   const rows=[{p:w,i:V.winner,pos:1}];
   rest.forEach((x,k)=>{x.pos=k>0&&x.p.trios.length===rest[k-1].p.trios.length?rows[rows.length-1].pos:k+2;rows.push(x);});
-  $('endRank').innerHTML=rows.map(r=>`<li class="${r.pos===1?'first':''}"><span class="pos">${r.pos}°</span>${face(r.p.color,r.pos===1)}<b>${esc(r.p.me?'Tú':r.p.name)}</b><span class="trios">${chips(r.p.trios)}</span><small>${r.p.trios.length} ${r.p.trios.length===1?'tercia':'tercias'}</small></li>`).join('');
+  $('endRank').innerHTML=rows.map(r=>`<li class="${r.pos===1?'first':''}"><span class="pos">${r.pos}°</span>${face(r.p.color,r.pos===1,r.p)}<b>${esc(r.p.me?'Tú':r.p.name)}</b><span class="trios">${chips(r.p.trios)}</span><small>${r.p.trios.length} ${r.p.trios.length===1?'tercia':'tercias'}</small></li>`).join('');
   $('bAgain').textContent=guest?(net.asked===V.gid?'Esperando al anfitrión…':'Quiero revancha'):net?'Revancha':'Jugar otra vez';
   $('bAgain').disabled=!!guest&&net.asked===V.gid;showRematch();
   $('bReplay').hidden=!!RP||(guest?!(guestRep&&V&&guestRep.clave.startsWith(V.gid+'-')):(!S||!S.rec));
@@ -925,13 +935,13 @@ function onGuestConn(peer,conn){
     // la partida ya empezó: entra a mirarla y juega en la siguiente
     if(playing()){
       if((net.watchers=net.watchers||[]).length>=MAXMIRA)return reject('La partida ya empezó y ya hay muchos mirando. Únete cuando termine.');
-      net.watchers.push({conn,name:uniqueName(m.name),seen:Date.now(),uid:Juegos.validUid(m.uid)});
+      net.watchers.push({conn,name:uniqueName(m.name),seen:Date.now(),uid:Juegos.validUid(m.uid),av:cleanAv(m.av)});
       lobbyChanged();
       try{conn.send({type:'state',v:watchView()});}catch(e){}
       return;
     }
     if(1+net.guests.length+net.bots.length>=6)return reject('La mesa está llena.');
-    net.guests.push({conn,name:uniqueName(m.name),seen:Date.now(),uid:Juegos.validUid(m.uid)});
+    net.guests.push({conn,name:uniqueName(m.name),seen:Date.now(),uid:Juegos.validUid(m.uid),av:cleanAv(m.av)});
     lobbyChanged();
   });
   conn.on('data',msg=>{
@@ -975,7 +985,7 @@ function dropGuest(conn){
   lobbyChanged();
 }
 function lobbySeats(){
-  return [{name:myName(),kind:'me'},...net.guests.map(g=>({name:g.name,kind:'remote'})),...net.bots.map(b=>({name:'',kind:'bot',diff:b.diff}))];
+  return [{name:myName(),kind:'me',av:myAv()},...net.guests.map(g=>({name:g.name,kind:'remote',av:g.av||null})),...net.bots.map(b=>({name:'',kind:'bot',diff:b.diff}))];
 }
 function lobbyChanged(){
   headerRender();
@@ -998,7 +1008,7 @@ function deal(){
   const total=1+net.guests.length+net.bots.length;
   if(total<3||total>6)return;
   const used=new Set([myName(),...net.guests.map(g=>g.name)]),free=NAMES.filter(x=>!used.has(x));
-  const me=myUid(),seats=[{name:myName(),kind:'me',uid:me},...net.guests.map(g=>({name:g.name,kind:'remote',pid:g.conn.peer,uid:g.uid&&g.uid!==me?g.uid:null})),
+  const me=myUid(),seats=[{name:myName(),kind:'me',uid:me,av:myAv()},...net.guests.map(g=>({name:g.name,kind:'remote',pid:g.conn.peer,uid:g.uid&&g.uid!==me?g.uid:null,av:g.av||null})),
     ...net.bots.map((b,i)=>({name:free[i]||`Computadora ${i+1}`,kind:'bot',diff:b.diff}))];
   ['dOnline','dEnd'].forEach(d=>{if($(d).open)$(d).close();});
   pick.mode=net.mode;
@@ -1019,7 +1029,7 @@ async function joinRoom(code){
   const to=setTimeout(()=>{if(mine()&&net.state!=='connected')fail('No se pudo conectar con la sala. Revisa el código y tu internet.');},15000);
   peer.on('open',()=>{
     if(!mine())return;
-    const conn=peer.connect(PREFIX+code.toLowerCase(),{reliable:true,serialization:'json',metadata:{proto:PROTO,name:cfg.name||'Invitado',uid:myUid()}});
+    const conn=peer.connect(PREFIX+code.toLowerCase(),{reliable:true,serialization:'json',metadata:{proto:PROTO,name:cfg.name||'Invitado',uid:myUid(),av:myAv()}});
     net.conn=conn;
     conn.on('open',()=>{
       if(!mine())return;
@@ -1040,7 +1050,7 @@ async function joinRoom(code){
 function cleanLobby(m){
   const A=Array.isArray(m.players)?m.players.slice(0,6):[];
   return {mira:!!m.mira,mirando:Array.isArray(m.mirando)?m.mirando.slice(0,MAXMIRA).map(x=>String(x??'').slice(0,24)):[],code:String(m.code||'').slice(0,4),mode:m.mode==='picante'?'picante':'clasico',you:Number.isInteger(m.you)?m.you:-1,playing:!!m.playing,
-    players:A.map(p=>(p=p||{},{name:String(p.name??'').slice(0,24),kind:p.kind==='bot'?'bot':p.kind==='me'?'me':'remote',diff:DIFFS.some(d=>d[0]===p.diff)?p.diff:'normal'}))};
+    players:A.map(p=>(p=p||{},{name:String(p.name??'').slice(0,24),kind:p.kind==='bot'?'bot':p.kind==='me'?'me':'remote',diff:DIFFS.some(d=>d[0]===p.diff)?p.diff:'normal',av:cleanAv(p.av)}))};
 }
 function onHostMsg(msg,fail){
   if(!msg||typeof msg!=='object')return;
@@ -1073,7 +1083,7 @@ function onHostMsg(msg,fail){
   if(V.phase==='over'&&net.endKey!==V.gid){net.endKey=V.gid;showEnd();}
 }
 // the room dialog draws itself from net
-function seatRow(color,name,extra){return `<div class="seat">${face(color,1)}<b>${esc(name)}</b>${extra||''}</div>`;}
+function seatRow(color,name,extra,av){return `<div class="seat">${face(color,1,{name,av})}<b>${esc(name)}</b>${extra||''}</div>`;}
 function lobbyRender(){
   const body=$('onBody'),row=$('onRow');
   if(!net){
@@ -1087,8 +1097,8 @@ function lobbyRender(){
   }
   if(net.role==='host'){
     const total=1+net.guests.length+net.bots.length;
-    let rows=seatRow(ME,myName(),'<small>Anfitrión (tú)</small>');
-    net.guests.forEach((g,i)=>rows+=seatRow(COLORS[i],g.name,'<small>Conectado</small>'));
+    let rows=seatRow(ME,myName(),'<small>Anfitrión (tú)</small>',myAv());
+    net.guests.forEach((g,i)=>rows+=seatRow(COLORS[i],g.name,'<small>Conectado</small>',g.av));
     net.bots.forEach((b,i)=>rows+=seatRow(COLORS[net.guests.length+i],`Computadora ${i+1}`,
       `<div class="ctl"><div class="seg" role="group" aria-label="Memoria de la computadora ${i+1}">${DIFFS.map(([k,l])=>`<button aria-pressed="${b.diff===k}" data-on="bd" data-k="${i}" data-d="${k}">${l}</button>`).join('')}</div><button class="btn" data-on="br" data-k="${i}" aria-label="Quitar la computadora ${i+1}">Quitar</button></div>`));
     body.innerHTML=`<p style="margin:0;text-align:center">Código de la sala</p><div class="code">${net.ready?esc(net.code):'····'}</div>
@@ -1106,7 +1116,7 @@ function lobbyRender(){
   }else{
     const L=net.lobby;
     const rows=L.players.map((p,i)=>seatRow(i===0?ME:COLORS[i-1],p.kind==='bot'?'Computadora':p.name+(i===L.you?' (tú)':''),
-      `<small>${p.kind==='me'?'Anfitrión':p.kind==='bot'?diffName(p.diff):'Conectado'}</small>`)).join('')
+      `<small>${p.kind==='me'?'Anfitrión':p.kind==='bot'?diffName(p.diff):'Conectado'}</small>`,i===L.you?myAv():p.av)).join('')
       +L.mirando.map(n=>`<div class="seat"><span aria-hidden="true">👀</span><b>${esc(n)}${L.mira&&n===cfg.name?' (tú)':''}</b><small>Mirando</small></div>`).join('');
     body.innerHTML=`<p style="margin:0;text-align:center">Sala</p><div class="code">${esc(L.code)}</div>
       <div class="opts"><div><b>Mesa: ${L.players.length} de 6</b><div class="lobby">${rows}</div></div>
@@ -1199,6 +1209,11 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('reacts').hidden)$('reacts').hidden=true;});
 $('bCancel').onclick=()=>$('dNew').close();
+// versión en la esquina del inicio; si el celular ya bajó una más nueva, avisa que hay que recargar
+function pintarVersion(nueva){$('hVer').innerHTML=`Versión ${APP_VERSION}`+(nueva?' · <b>hay una nueva: cierra y vuelve a abrir</b>':'');}
+pintarVersion(false);
+// el service worker nuevo toma el control en cuanto se descarga, pero esta página sigue con el código viejo
+if('serviceWorker' in navigator&&navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>pintarVersion(true));
 $('hTut').onclick=()=>{if(V&&!V.online&&V.phase!=='over'&&!(S&&S.tut)&&!confirm('Se terminará la partida en curso. ¿Empezar el tutorial?'))return;startTutorial();};
 homeTut();
 $('bStart').onclick=()=>{$('dNew').close();offlineGame(pick.bots,pick.diff,pick.mode);};
@@ -1334,6 +1349,8 @@ function joinFriend(code){
 Juegos.init({juego:'tercia',boton:'hAcct',botonAmigos:'hFriends',botonBuzon:'hInbox',sala:roomCode,unirse:joinFriend,verRepeticion:watchReplay,nombre:()=>cfg.name,
   modo:m=>m==='picante'?'Picante':'Clásico',
   alCambiar:c=>{if(c&&!cfg.name){cfg.name=c.nombre;saveCfg();}}});
+// cambié mi avatar: se ve en mi asiento y en la sala
+addEventListener('juegos-avatar',()=>{if(S&&S.players[0]&&S.players[0].kind==='me')S.players[0].av=myAv();if($('dOnline').open)lobbyRender();if(net&&net.role==='host')lobbyChanged();});
 
 applyCfg();headerRender();buildReacts();
 window.claude?.hot?.snapshot?.(()=>S);

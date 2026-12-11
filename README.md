@@ -20,6 +20,7 @@ las cartas y se marcan en verde las tercias que ya se habían visto completas y 
 | `sw.js` | Permite jugar sin conexión |
 | `icons/` | Íconos (`icon.svg` es el original; los PNG salen de él) |
 | `vendor/peerjs.min.js` | [PeerJS](https://peerjs.com) 1.5.5 (licencia MIT, en `vendor/peerjs-LICENSE.txt`) para el juego en línea; solo se carga al abrir «En línea» |
+| `avatar.js` | Avatar de cuerpo completo en SVG con sus premios (el mismo archivo que en Monstruos del Clóset) |
 | `cuenta.js` | Jugadores, partidas guardadas, ranking, amigos en línea y visor de repeticiones (el mismo archivo que en Monstruos del Clóset) |
 | `supabase-config.js` | Dirección y llave pública del proyecto de Supabase (vacío = sin cuentas) |
 
@@ -40,6 +41,10 @@ Aquí solo hay que llenar `supabase-config.js` con los mismos datos.
 ninguna carta escondida; al terminar pasa a la mesa si hay lugar. El protocolo de la sala subió a 3.
 **Tutorial:** «🎓 ¿Primera vez? Aprende a jugar» en el inicio: partida contra dos computadoras olvidadizas
 con consejos en el momento justo; la mesa espera mientras hay un consejo abierto y no se guarda.
+**Avatar:** «🧍 Mi avatar» en tu jugador: cuerpo completo personalizable, compartido con Monstruos del
+Clóset, con premios por cada logro (los de Tercia: playera del 7 que crece, collar con chile, orejas de
+elefante, lentes de espejo, antifaz y guantes, tenis de rayo, reloj, aura de 12 números, pañuelo y, con el
+platino, el juego de Maestro de las Tercias). Su cabeza sustituye a la carita en la mesa y en la sala.
 
 ## Juego en línea
 
