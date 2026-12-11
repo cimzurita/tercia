@@ -41,6 +41,7 @@ Aquí solo hay que llenar `supabase-config.js` con los mismos datos.
 ninguna carta escondida; al terminar pasa a la mesa si hay lugar. El protocolo de la sala subió a 3.
 **Tutorial:** «🎓 ¿Primera vez? Aprende a jugar» en el inicio: partida contra dos computadoras olvidadizas
 con consejos en el momento justo; la mesa espera mientras hay un consejo abierto y no se guarda.
+**Logros:** solo cuentan partidas sin la computadora (las estadísticas sí cuentan todas).
 **Avatar:** «🧍 Mi avatar» en tu jugador: cuerpo completo personalizable, compartido con Monstruos del
 Clóset, con premios por cada logro (los de Tercia: playera del 7 que crece, collar con chile, orejas de
 elefante, lentes de espejo, antifaz y guantes, tenis de rayo, reloj, aura de 12 números, pañuelo y, con el

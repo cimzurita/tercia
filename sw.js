@@ -1,7 +1,7 @@
 // Tercia: permite jugar sin conexión.
 // Cambia VERSION cada vez que publiques una versión nueva para que los celulares la descarguen,
 // y también APP_VERSION en index.html (es la que se ve en la pantalla de inicio).
-const VERSION = 'tercia-v16';
+const VERSION = 'tercia-v17';
 const SHELL = [
   './',
   './index.html',
