@@ -191,7 +191,7 @@ body.athome{overflow:hidden}
     <button class="btn big" id="hOnline">En línea con amigos</button>
     <div class="two"><button class="btn" id="hGames">Partidas</button><button class="btn" id="hRank">Ranking</button></div>
     <div class="two"><button class="btn" id="hCfg">Ajustes</button><button class="btn" id="hRules">Reglas</button></div>
-    <button class="btn" id="hFriends">👥 Amigos</button>
+    <div class="two"><button class="btn" id="hFriends">👥 Amigos</button><button class="btn" id="hInbox">📬 Buzón</button></div>
     <button class="btn" id="hAcct">👤 Crear mi jugador</button>
   </div>
 </div>
@@ -1175,6 +1175,7 @@ $('hGames').onclick=()=>Juegos.abrir('partidas');
 $('hRank').onclick=()=>Juegos.abrir('ranking');
 $('hAcct').onclick=()=>Juegos.abrir('cuenta');
 $('hFriends').onclick=()=>Juegos.abrir('amigos');
+$('hInbox').onclick=()=>Juegos.abrir('buzon');
 // sala abierta o a la que ya entré, para que mis amigos la vean y puedan unirse
 function roomCode(){return net&&net.code&&(net.role==='host'?net.ready:net.state==='connected')?net.code:null;}
 // unirse a la sala de un amigo (desde la lista de amigos, una invitación o ?sala=)
@@ -1185,7 +1186,7 @@ function joinFriend(code){
   if(net)leaveRoom();
   openOnline();const i=$('inCode');if(i)i.value=code;joinRoom(code);
 }
-Juegos.init({juego:'tercia',boton:'hAcct',botonAmigos:'hFriends',sala:roomCode,unirse:joinFriend,verRepeticion:watchReplay,nombre:()=>cfg.name,
+Juegos.init({juego:'tercia',boton:'hAcct',botonAmigos:'hFriends',botonBuzon:'hInbox',sala:roomCode,unirse:joinFriend,verRepeticion:watchReplay,nombre:()=>cfg.name,
   modo:m=>m==='picante'?'Picante':'Clásico',
   alCambiar:c=>{if(c&&!cfg.name){cfg.name=c.nombre;saveCfg();}}});
 
