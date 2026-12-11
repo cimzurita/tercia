@@ -1,9 +1,10 @@
 // Tercia: permite jugar sin conexión.
 // Cambia VERSION cada vez que publiques una versión nueva para que los celulares la descarguen.
-const VERSION = 'tercia-v13';
+const VERSION = 'tercia-v15';
 const SHELL = [
   './',
   './index.html',
+  './diseno.css',
   './manifest.webmanifest',
   './cuenta.js',
   './voz.js',

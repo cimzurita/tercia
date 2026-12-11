@@ -36,6 +36,11 @@ está en línea y en qué sala, para unirte o invitarlo), **Buzón** de solicitu
 el esquema y los pasos para configurarlo están en ese repositorio (`supabase/esquema.sql` y su README).
 Aquí solo hay que llenar `supabase-config.js` con los mismos datos.
 
+**Modo espectador:** quien entra a una sala con la partida empezada se queda mirando (hasta 8), sin ver
+ninguna carta escondida; al terminar pasa a la mesa si hay lugar. El protocolo de la sala subió a 3.
+**Tutorial:** «🎓 ¿Primera vez? Aprende a jugar» en el inicio: partida contra dos computadoras olvidadizas
+con consejos en el momento justo; la mesa espera mientras hay un consejo abierto y no se guarda.
+
 ## Juego en línea
 
 - Uno abre **En línea → Crear sala** y comparte el código de 4 letras; los demás lo escriben en **Unirme**.

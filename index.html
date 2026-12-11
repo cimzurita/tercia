@@ -159,6 +159,7 @@ body.athome{overflow:hidden}
 .fan.open{padding-left:0;flex-wrap:wrap;gap:3px}
 .fan.open .c{margin-left:0}
 </style>
+<link rel="stylesheet" href="diseno.css">
 </head>
 <body>
 <div class="app">
@@ -192,6 +193,7 @@ body.athome{overflow:hidden}
     <div class="two"><button class="btn" id="hGames">Partidas</button><button class="btn" id="hRank">Ranking</button></div>
     <div class="two"><button class="btn" id="hCfg">Ajustes</button><button class="btn" id="hRules">Reglas</button></div>
     <div class="two"><button class="btn" id="hFriends">👥 Amigos</button><button class="btn" id="hInbox">📬 Buzón</button></div>
+    <button class="btn" id="hTut">🎓 Tutorial</button>
     <button class="btn" id="hAcct">👤 Crear mi jugador</button>
   </div>
 </div>
@@ -258,7 +260,7 @@ body.athome{overflow:hidden}
 </dialog>
 
 <script src="supabase-config.js?v=5"></script>
-<script src="cuenta.js?v=7"></script>
+<script src="cuenta.js?v=8"></script>
 <script src="voz.js?v=6"></script>
 <script>
 {
@@ -271,7 +273,7 @@ const DIFFS=[['facil','Olvidadiza'],['normal','Normal'],['dificil','Perfecta']];
 const MODES=[['clasico','Clásico'],['picante','Picante']];
 const STEP=800,SHOW=1700;
 // online: room ids live on the public PeerJS server; PROTO must match between host and guests
-const PROTO=2,PREFIX='tercia-sala-',ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ';
+const PROTO=3,PREFIX='tercia-sala-',ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ';
 // a phone that closes suddenly never says goodbye: everybody pings, and 15 s of silence means it left
 const BEAT=2000,SILENT=15000;
 // S = full game (offline, or the host's); V = what this screen shows (built from S, or sent by the host)
@@ -323,6 +325,7 @@ function makeGame(seats,mode,opt,deal,turn){
   return G;
 }
 function newGame(seats,mode='clasico',opt={}){
+  if(TUT&&!opt.tut){TUT=null;Juegos.guia.cerrar();}
   gen++;clearTimeout(timer);stopClock();
   paused=false;pending=null;bubbles={};$('reacts').hidden=true;hideHome();
   S=makeGame(seats,mode,opt);S.t0=Date.now();
@@ -333,6 +336,49 @@ function offlineGame(bots,diff,mode){
   if($('dEnd').open)$('dEnd').close();
   newGame([{name:'Tú',kind:'me',uid:myUid()},...NAMES.slice(0,bots).map(name=>({name,kind:'bot',diff}))],mode);
 }
+/* --- tutorial: una partida corta contra dos computadoras olvidadizas con consejos en el momento justo --- */
+const TUTKEY='tercia-tutorial';
+let TUT=null;   // {visto:Set}
+const tutHecho=()=>{try{return localStorage.getItem(TUTKEY)==='hecho';}catch(e){return false;}};
+function startTutorial(){
+  if(net){$('msgT').textContent='Estás en una sala';$('msgP').textContent='Sal de la sala para hacer el tutorial.';$('dMsg').showModal();return;}
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  TUT={visto:new Set()};
+  newGame([{name:'Tú',kind:'me',uid:null},{name:'Lucía',kind:'bot',diff:'facil'},{name:'Tomás',kind:'bot',diff:'facil'}],'clasico',{tut:true});
+  S.tut=true;sync();
+}
+function endTutorial(marcar){
+  if(marcar)try{localStorage.setItem(TUTKEY,'hecho');}catch(e){}
+  TUT=null;Juegos.guia.cerrar();homeTut();
+}
+const vis=(...q)=>q.map(s=>typeof s==='string'?document.querySelector(s):s).find(x=>x&&x.getClientRects().length)||null;
+const miTurno=()=>V&&!V.mira&&V.turn===0&&V.phase==='play';
+const TIPS=[
+  {id:'hola',si:()=>true,titulo:'¡Bienvenido a Tercia!',texto:'Vas a jugar contra <b>Lucía</b> y <b>Tomás</b>, dos computadoras olvidadizas. Esta partida no se guarda ni cuenta para el ranking.',a:()=>null},
+  {id:'meta',si:()=>true,titulo:'La meta',texto:'Hay 12 números y de cada uno, <b>3 cartas</b>. Junta tres iguales: eso es una <b>tercia</b>. Ganas con <b>3 tercias</b> o con la <b>tercia de 7</b>.',a:()=>null},
+  {id:'mano',si:()=>true,titulo:'Tu mano',texto:'Tus cartas van ordenadas de <b>menor a mayor</b>. Tú las ves; los demás no.',a:()=>vis('#me')},
+  {id:'centro',si:()=>true,titulo:'El centro',texto:'Estas cartas están <b>boca abajo</b>. En su turno, cualquiera puede descubrir la que quiera.',a:()=>vis('#pool')},
+  {id:'rivales',si:()=>true,titulo:'Las manos de los demás',texto:'De la mano de alguien solo puedes pedir su <b>menor</b> o su <b>mayor</b> carta. También vale pedir la tuya.',a:()=>vis('#rivals')},
+  {id:'turno',si:()=>miTurno()&&!V.revealed.length,titulo:'¡Es tu turno!',texto:'Descubre una carta: del centro, o la menor o la mayor de alguien. Mientras salga <b>el mismo número</b>, sigues.',a:()=>vis('#pool')},
+  {id:'sigue',si:()=>miTurno()&&V.revealed.length===1,titulo:()=>`Salió un ${val(V.revealed[0])}`,texto:()=>`Ahora busca <b>otro ${val(V.revealed[0])}</b>. Si sale un número distinto, fallas y las cartas se vuelven a tapar.`,a:()=>vis('#play')},
+  {id:'falla',si:()=>V.phase==='fail',titulo:'Falló',texto:'Salieron números distintos: las cartas <b>regresan boca abajo</b> a su lugar. Memoriza qué había y dónde: te servirá después.',a:()=>vis('#play')},
+  {id:'tercia',si:()=>V.phase!=='over'&&V.players.some(p=>p.trios.length),titulo:'¡Una tercia!',texto:'Quien junta tres iguales se las lleva y se anotan junto a su nombre. Cuida que nadie junte la de 7 ni llegue a 3 tercias.',a:()=>{const k=V.players.findIndex(p=>p.trios.length);return k===0?vis('#me .trios'):vis(`#rivals .rv:nth-child(${k}) .trios`);}},
+  {id:'fin',si:()=>V.phase==='over',titulo:'¡Terminaste el tutorial!',texto:'Ya sabes jugar. Prueba el <b>modo picante</b> (ganas con la tercia de 7 o con dos tercias que sumen 7 o cuya diferencia sea 7) contra la computadora o <b>en línea con tus amigos</b>. Las reglas completas están en «Reglas».',a:()=>null,boton:'Terminar'}
+];
+function tutCheck(){
+  if(!TUT||!V||!S||!S.tut||Juegos.guia.abierta||!$('home').hidden)return;
+  const t=TIPS.find(t=>!TUT.visto.has(t.id)&&t.si());
+  if(!t)return;
+  TUT.visto.add(t.id);
+  const f=x=>typeof x==='function'?x():x;
+  Juegos.guia.mostrar({titulo:f(t.titulo),texto:f(t.texto),objetivo:t.a(),boton:t.boton,paso:'🎓 Tutorial',saltar:t.id!=='fin',
+    alCerrar:saltado=>{
+      if(saltado||t.id==='fin'){endTutorial(true);if(t.id==='fin'){if($('dEnd').open)$('dEnd').close();showHome();}else if(pending&&!paused){const g=pending;pending=null;g();}return;}
+      // si sigue otro consejo, la mesa espera; si no, sigue la partida
+      setTimeout(()=>{tutCheck();if(!Juegos.guia.abierta&&pending&&!paused){const g=pending;pending=null;g();}},60);
+    }});
+}
+function homeTut(){const b=$('hTut');if(b)b.textContent=tutHecho()?'🎓 Tutorial':'🎓 ¿Primera vez? Aprende a jugar';}
 function sortHand(a){return a.sort((x,y)=>val(x)-val(y)||x-y);}
 function addLog(t){S.log.unshift(t);S.log=S.log.slice(0,30);}
 function isRev(id){return S.revealed.some(r=>r.id===id);}
@@ -440,7 +486,9 @@ function forget(){
   S.players.forEach(pl=>{if(pl.kind==='bot'){const f=FORGET[pl.diff]??.15;pl.mem=pl.mem.filter(()=>Math.random()>=f);}});
 }
 function nextTurn(){advanceCore();sync();schedule();}
-function later(fn,ms){clearTimeout(timer);const g=gen;timer=setTimeout(()=>{if(g!==gen)return;if(paused){pending=fn;return;}fn();},ms);}
+// en el tutorial la mesa también espera mientras hay un consejo abierto
+const tutHold=()=>!!(S&&S.tut&&Juegos.guia.abierta);
+function later(fn,ms){clearTimeout(timer);const g=gen;timer=setTimeout(()=>{if(g!==gen)return;if(paused||tutHold()){pending=fn;return;}fn();},ms);}
 function schedule(){
   clearTimeout(timer);stopClock();
   if(S.phase!=='play')return;
@@ -539,7 +587,7 @@ function view(seat,all){
       low:open.length?open[0]:-1,high:open.length?open[open.length-1]:-1});
   }
   return {online:!!S.online,gid:S.gid,tick:S.tick,mode:S.mode,phase:S.phase,turn:rot(S.turn),winner:S.winner==null?null:rot(S.winner),
-    last:S.last,secs:S.online?S.secs:cfg.secs,log:S.log.slice(0,6),players,seen:S.phase==='over'?[...S.seen]:[],
+    last:S.last,secs:S.online?S.secs:S.tut?0:cfg.secs,log:S.log.slice(0,6),players,seen:S.phase==='over'?[...S.seen]:[],
     center:S.center.map(id=>id==null?null:{id:all||isRev(id)||S.phase==='over'?id:-1,rev:isRev(id)}),revealed:S.revealed.map(r=>r.id)};
 }
 // a guest never trusts the shape of what arrives
@@ -553,21 +601,38 @@ function cleanView(v){
     trios:A(p.trios,12).map(x=>I(x,1,12,1)),hand:A(p.hand,36).map(cd).filter(Boolean),low:I(p.low,-1,35,-1),high:I(p.high,-1,35,-1)}));
   if(players.length<2)return null;
   const n=players.length;
-  return {online:true,gid:T(v.gid,12),tick:I(v.tick,0,1e9,0),mode:v.mode==='picante'?'picante':'clasico',
+  return {online:true,mira:!!v.mira,gid:T(v.gid,12),tick:I(v.tick,0,1e9,0),mode:v.mode==='picante'?'picante':'clasico',
     phase:['play','fail','trio','over'].includes(v.phase)?v.phase:'play',turn:I(v.turn,0,n-1,0),winner:v.winner==null?null:I(v.winner,0,n-1,0),
     last:I(v.last,0,35,null),secs:I(v.secs,0,60,0),log:A(v.log,6).map(s=>T(s,200)),players,seen:A(v.seen,36).filter(x=>Number.isInteger(x)&&x>=0&&x<36),
     center:A(v.center,36).map(cd),revealed:A(v.revealed,3).map(x=>I(x,0,35,0))};
 }
+// quien mira la partida ve la mesa desde el anfitrión, sin ninguna carta escondida
+function watchView(){
+  const v=view(0);
+  v.players.forEach(p=>{p.me=false;});
+  if(v.phase!=='over')v.players[0].hand=v.players[0].hand.map(c=>c.rev?c:{id:-1,rev:false});
+  v.mira=true;return v;
+}
+const MAXMIRA=8;
+// al terminar (o al repartir otra vez) los que miraban pasan a la mesa si hay lugar
+function promoteWatchers(){
+  if(!net||net.role!=='host'||!net.watchers||!net.watchers.length)return false;
+  let moved=false;
+  while(net.watchers.length&&1+net.guests.length+net.bots.length<6){const w=net.watchers.shift();w.rematch=false;net.guests.push(w);moved=true;}
+  return moved;
+}
 // show S here and send every guest its own view
 function sync(){
-  if(S.phase==='over'&&!S.saved&&S.rec){S.saved=true;try{saveGame();}catch(e){}}
-  V=view(0);render();
+  if(S.phase==='over'&&!S.saved&&S.rec&&!S.tut){S.saved=true;try{saveGame();}catch(e){}}
+  V=view(0);render();if(TUT)setTimeout(tutCheck,0);
   if(S.online&&net&&net.role==='host'){
     S.players.forEach((pl,q)=>{
       if(pl.kind!=='remote')return;
       const g=net.guests.find(g=>g.conn.peer===pl.pid);
       if(g&&g.conn.open)g.conn.send({type:'state',v:view(q)});
     });
+    if(net.watchers&&net.watchers.length){const v=watchView();net.watchers.forEach(w=>{if(w.conn.open)w.conn.send({type:'state',v});});}
+    if(S.phase==='over'&&promoteWatchers())lobbyChanged();
   }
 }
 
@@ -598,19 +663,19 @@ function renderIdle(){
 }
 function render(){
   if(!V){renderIdle();return;}
-  const my=!RP&&V.turn===0&&V.phase==='play',P=V.players,cur=P[V.turn];
+  const my=!RP&&!V.mira&&V.turn===0&&V.phase==='play',P=V.players,cur=P[V.turn];
   const hid=new Set(V.phase==='over'?hiddenTrios():[]),hint=id=>hid.has(val(id));
-  $('modeTag').textContent=V.mode==='picante'?'Modo picante':'Modo clásico';
+  $('modeTag').textContent=(V.mira?'👀 Mirando · ':'')+(V.mode==='picante'?'Modo picante':'Modo clásico');
   $('modeTag').className='modetag'+(V.mode==='picante'?' hot':'');
   let msg;
-  if(V.phase==='over')msg=V.winner===0?'¡Ganaste la partida!':`${P[V.winner].name} ganó la partida.`;
+  if(V.phase==='over')msg=P[V.winner].me?'¡Ganaste la partida!':`${P[V.winner].name} ganó la partida.`;
   else if(V.phase==='fail')msg=cur.me?'Salió un número distinto. Memoriza y sigue.':`${cur.name} falló.`;
   else if(V.phase==='trio')msg=cur.me?'¡Tercia!':`${cur.name} consiguió una tercia.`;
   else if(cur.me)msg=V.revealed.length?`Busca otro ${val(V.revealed[0])}.`:'Tu turno: descubre una carta.';
   else msg=`Turno de ${cur.name}…`;
   const clk=my&&V.secs?`<span class="clock" id="clock"><span>${V.secs} s</span><span class="bar"><i></i></span></span>`:'';
   const res=V.phase==='over'?'<button class="btn" data-x="result">Ver resultado</button>':'';
-  const rb=cfg.react?`<button class="btn rx" data-x="reacts" aria-expanded="${!$('reacts').hidden}">💬 Reaccionar</button>`:'';
+  const rb=cfg.react&&!V.mira?`<button class="btn rx" data-x="reacts" aria-expanded="${!$('reacts').hidden}">💬 Reaccionar</button>`:'';
   $('status').innerHTML=`<span class="dot" style="background:${col(cur.color)}"></span><span>${esc(msg)}</span><small>${V.log[0]?esc(V.log[0]):''}</small>${res}${rb}${clk}`;
   if(clock)drawClock();
   // rivals
@@ -641,13 +706,13 @@ function render(){
   // me
   const me=P[0];
   $('me').className='me '+(V.turn===0?'on':'');
-  $('me').innerHTML=`${bubble(0)}<div class="mehead">${face(me.color,me.trios.length>0)}<b style="font:600 18px Fredoka,sans-serif">Tu mano</b><div class="trios">${chips(me.trios)}</div><div class="sp"></div>
+  $('me').innerHTML=`${bubble(0)}<div class="mehead">${face(me.color,me.trios.length>0)}<b style="font:600 18px Fredoka,sans-serif">${me.me?'Tu mano':'Mano de '+esc(me.name)}</b><div class="trios">${chips(me.trios)}</div><div class="sp"></div>
     <button class="btn mybtn" data-act='{"t":"low","p":0}' ${my&&me.low>=0?'':'disabled'}>Mi menor</button>
     <button class="btn mybtn" data-act='{"t":"high","p":0}' ${my&&me.high>=0?'':'disabled'}>Mi mayor</button></div>
     <div class="hand">${me.hand.map((c,j)=>{
       const side=my&&!c.rev?sideAt(me,j):null;
-      return card(c.id,{face:1,up:c.rev,flash:c.id===V.last,tap:!!side,hint:hint(c.id),btn:side?JSON.stringify({t:side,p:0}):null});
-    }).join('')||'<span style="color:var(--mute)">Sin cartas</span>'}</div>`;
+      return card(c.id>=0?c.id:0,{face:c.id>=0,up:c.rev,flash:c.id===V.last,tap:!!side,hint:c.id>=0&&hint(c.id),btn:side?JSON.stringify({t:side,p:0}):null});
+    }).join('')||'<span style="color:var(--mute)">Sin cartas</span>'}</div>${V.mira?'<p class="hint">👀 Estás mirando: no ves las cartas escondidas de nadie. Entras a la mesa cuando termine la partida.</p>':''}`;
   checkThreat();
 }
 // trios nobody took although all three cards had been turned over at some point
@@ -728,7 +793,7 @@ function buildReacts(){
 }
 function showEnd(){
   const P=V.players,w=P[V.winner];
-  $('endTitle').textContent=V.winner===0?'¡Ganaste!':`Ganó ${w.name}`;
+  $('endTitle').textContent=w.me?'¡Ganaste!':`Ganó ${w.name}`;
   const last=w.trios[w.trios.length-1];
   let why;
   if(last===7)why='Con la tercia de 7.';
@@ -736,7 +801,7 @@ function showEnd(){
   else why=`Con tres tercias: ${w.trios.join(', ')}.`;
   const guest=net&&net.role==='guest',hid=hiddenTrios();
   const left=hid.length?` Se habían visto las tres cartas de${hid.length===1?'l':' los'} ${andList(hid)} y nadie juntó la tercia (en verde en la mesa).`:'';
-  $('endText').textContent=why+left+(guest?' Pide la revancha o espera a que el anfitrión reparta otra vez.':'');
+  $('endText').textContent=why+left+(V.mira?' Ahora entras a la mesa: espera a que el anfitrión reparta.':guest?' Pide la revancha o espera a que el anfitrión reparta otra vez.':'');
   $('endFeed').textContent='';$('endReacts').hidden=!cfg.react;
   // winner first; the rest by trios won, ties share a place (1, 2, 2, 4)
   const rest=P.map((p,i)=>({p,i})).filter(x=>x.i!==V.winner).sort((a,b)=>b.p.trios.length-a.p.trios.length);
@@ -775,7 +840,7 @@ function netError(err){
 }
 function setErr(t){$('onErr').textContent=t||'';}
 function saveName(){const i=$('inName');if(i){cfg.name=i.value.trim().slice(0,16);saveCfg();}}
-function stopLocal(){gen++;clearTimeout(timer);stopClock();paused=false;pending=null;bubbles={};S=null;V=null;if($('dEnd').open)$('dEnd').close();render();}
+function stopLocal(){if(TUT){TUT=null;Juegos.guia.cerrar();}gen++;clearTimeout(timer);stopClock();paused=false;pending=null;bubbles={};S=null;V=null;if($('dEnd').open)$('dEnd').close();render();}
 function offlineIfIdle(){if(!S&&!net)showHome();}
 function teardown(){
   if(!net)return;
@@ -798,7 +863,7 @@ function lost(msg){
 function leaveRoom(){
   if(!net)return;
   if(net.role==='host'){
-    const gs=net.guests.slice(),peer=net.peer;
+    const gs=net.guests.concat(net.watchers||[]),peer=net.peer;
     clearInterval(net.hb);
     gs.forEach(g=>{try{if(g.conn.open)g.conn.send({type:'bye'});}catch(e){}});
     Voz.desconectar();net=null;headerRender();setTimeout(()=>{try{peer.destroy();}catch(e){}},400);
@@ -812,7 +877,7 @@ async function hostRoom(){
   try{await loadPeer();}catch(e){setErr(e.message);return;}await Juegos.prepararRed();
   if(net)return;
   stopLocal();
-  net={role:'host',guests:[],bots:[{diff:'normal'}],mode:pick.mode,ready:false,code:'',peer:null};
+  net={role:'host',guests:[],watchers:[],bots:[{diff:'normal'}],mode:pick.mode,ready:false,code:'',peer:null};
   openRoom(0);lobbyRender();headerRender();hideHome();
 }
 function openRoom(tries){
@@ -829,7 +894,7 @@ function openRoom(tries){
     clearInterval(net.hb);
     net.hb=setInterval(()=>{
       if(!mine())return;
-      net.guests.slice().forEach(g=>{
+      net.guests.concat(net.watchers||[]).forEach(g=>{
         if(Date.now()-g.seen>SILENT){try{g.conn.close();}catch(e){}dropGuest(g.conn);}
         else if(g.conn.open)g.conn.send({type:'ping'});
       });
@@ -846,7 +911,7 @@ function openRoom(tries){
 }
 function uniqueName(raw){
   let base=String(raw||'').trim().slice(0,16)||'Invitado',name=base,k=2;
-  const used=()=>[myName(),...net.guests.map(g=>g.name)].includes(name);
+  const used=()=>[myName(),...net.guests.map(g=>g.name),...(net.watchers||[]).map(w=>w.name)].includes(name);
   while(used())name=`${base} ${k++}`;
   return name;
 }
@@ -857,7 +922,14 @@ function onGuestConn(peer,conn){
     const m=conn.metadata||{};
     const reject=why=>{try{conn.send({type:'reject',why});}catch(e){}setTimeout(()=>conn.close(),600);};
     if(m.proto!==PROTO)return reject('Tu versión de Tercia es distinta a la del anfitrión. Recarga la página.');
-    if(playing())return reject('La partida ya empezó. Únete cuando termine.');
+    // la partida ya empezó: entra a mirarla y juega en la siguiente
+    if(playing()){
+      if((net.watchers=net.watchers||[]).length>=MAXMIRA)return reject('La partida ya empezó y ya hay muchos mirando. Únete cuando termine.');
+      net.watchers.push({conn,name:uniqueName(m.name),seen:Date.now(),uid:Juegos.validUid(m.uid)});
+      lobbyChanged();
+      try{conn.send({type:'state',v:watchView()});}catch(e){}
+      return;
+    }
     if(1+net.guests.length+net.bots.length>=6)return reject('La mesa está llena.');
     net.guests.push({conn,name:uniqueName(m.name),seen:Date.now(),uid:Juegos.validUid(m.uid)});
     lobbyChanged();
@@ -865,6 +937,7 @@ function onGuestConn(peer,conn){
   conn.on('data',msg=>{
     if(!net||net.peer!==peer)return;
     const g=net.guests.find(g=>g.conn===conn);if(g)g.seen=Date.now();
+    const w=!g&&net.watchers&&net.watchers.find(w=>w.conn===conn);if(w){w.seen=Date.now();return;}   // quien mira no juega
     if(msg&&msg.type==='voz'){Voz.deInvitado(conn.peer,msg);return;}
     if(msg&&msg.type==='revancha'){if(g&&!g.rematch&&S&&S.phase==='over'){g.rematch=true;lobbyChanged();}return;}
     if(!msg||typeof msg!=='object'||!S||!S.online)return;
@@ -885,6 +958,8 @@ function onGuestAct(seat,msg){
 }
 function dropGuest(conn){
   if(!net||net.role!=='host')return;
+  const wk=net.watchers?net.watchers.findIndex(w=>w.conn===conn):-1;
+  if(wk>=0){net.watchers.splice(wk,1);lobbyChanged();return;}
   const k=net.guests.findIndex(g=>g.conn===conn);
   if(k<0)return;
   net.guests.splice(k,1);Voz.quitar(conn.peer);
@@ -908,7 +983,9 @@ function lobbyChanged(){
   if(!net||net.role!=='host')return;
   if(!V)render();
   const players=lobbySeats();
-  net.guests.forEach((g,i)=>{if(g.conn.open)g.conn.send({type:'lobby',code:net.code,mode:net.mode,players,you:i+1,playing:playing()});});
+  const mirando=(net.watchers||[]).map(w=>w.name);
+  net.guests.forEach((g,i)=>{if(g.conn.open)g.conn.send({type:'lobby',code:net.code,mode:net.mode,players,you:i+1,playing:playing(),mirando});});
+  (net.watchers||[]).forEach(w=>{if(w.conn.open)w.conn.send({type:'lobby',code:net.code,mode:net.mode,players,you:-1,playing:playing(),mirando,mira:true});});
   Voz.repartir();
   const quien=net.guests.filter(g=>g.rematch).map(g=>g.name);
   net.guests.forEach(g=>{if(g.conn.open)g.conn.send({type:'revancha',quien});});
@@ -917,6 +994,7 @@ function lobbyChanged(){
 function deal(){
   if(!net||net.role!=='host'||!net.ready)return;
   net.shareNote='';
+  promoteWatchers();
   const total=1+net.guests.length+net.bots.length;
   if(total<3||total>6)return;
   const used=new Set([myName(),...net.guests.map(g=>g.name)]),free=NAMES.filter(x=>!used.has(x));
@@ -961,7 +1039,7 @@ async function joinRoom(code){
 }
 function cleanLobby(m){
   const A=Array.isArray(m.players)?m.players.slice(0,6):[];
-  return {code:String(m.code||'').slice(0,4),mode:m.mode==='picante'?'picante':'clasico',you:Number.isInteger(m.you)?m.you:-1,playing:!!m.playing,
+  return {mira:!!m.mira,mirando:Array.isArray(m.mirando)?m.mirando.slice(0,MAXMIRA).map(x=>String(x??'').slice(0,24)):[],code:String(m.code||'').slice(0,4),mode:m.mode==='picante'?'picante':'clasico',you:Number.isInteger(m.you)?m.you:-1,playing:!!m.playing,
     players:A.map(p=>(p=p||{},{name:String(p.name??'').slice(0,24),kind:p.kind==='bot'?'bot':p.kind==='me'?'me':'remote',diff:DIFFS.some(d=>d[0]===p.diff)?p.diff:'normal'}))};
 }
 function onHostMsg(msg,fail){
@@ -988,7 +1066,7 @@ function onHostMsg(msg,fail){
   V=nv;
   if(fresh){['dOnline','dEnd','dNew'].forEach(d=>{if($(d).open)$(d).close();});}
   render();
-  if(V.turn===0&&V.phase==='play'&&V.secs){
+  if(!V.mira&&V.turn===0&&V.phase==='play'&&V.secs){
     const key=V.gid+':'+V.tick;
     if(net.clockKey!==key){net.clockKey=key;armClock();}
   }else{net.clockKey='';stopClock();}
@@ -1018,6 +1096,7 @@ function lobbyRender(){
       ${net.ready?`<div class="row" style="justify-content:center;margin:6px 0 0"><button class="btn pri" data-on="share">🔗 Compartir enlace</button><button class="btn" data-on="friends">👥 Invitar amigos</button></div>${net.shareNote?`<small class="hint" style="word-break:break-all">${esc(net.shareNote)}</small>`:''}`:''}
       <div class="opts"><div><b>Mesa: ${total} de 6</b><div class="lobby">${rows}</div>
         <button class="btn" data-on="ba" ${total>=6?'disabled':''}>Agregar computadora</button>${total<3?'<small>Se necesitan al menos 3 jugadores: agrega a la computadora o espera a tus amigos.</small>':''}</div>
+      ${net.watchers&&net.watchers.length?`<div><b>Mirando la partida</b><div class="lobby">${net.watchers.map(w=>`<div class="seat"><span aria-hidden="true">👀</span><b>${esc(w.name)}</b><small>Mirando</small></div>`).join('')}</div><small>Entran a la mesa cuando termine la partida, si hay lugar.</small></div>`:''}
       <div><b>Modo</b><div class="seg">${MODES.map(([k,l])=>`<button aria-pressed="${net.mode===k}" data-on="mode" data-m="${k}">${l}</button>`).join('')}</div></div></div>`;
     row.innerHTML=`<button class="btn" data-on="leave">Cerrar sala</button><button class="btn" data-on="close">Volver</button><button class="btn pri" data-on="deal" ${total<3||!net.ready?'disabled':''}>${playing()?'Repartir de nuevo':'Repartir'}</button>`;
     return;
@@ -1027,11 +1106,12 @@ function lobbyRender(){
   }else{
     const L=net.lobby;
     const rows=L.players.map((p,i)=>seatRow(i===0?ME:COLORS[i-1],p.kind==='bot'?'Computadora':p.name+(i===L.you?' (tú)':''),
-      `<small>${p.kind==='me'?'Anfitrión':p.kind==='bot'?diffName(p.diff):'Conectado'}</small>`)).join('');
+      `<small>${p.kind==='me'?'Anfitrión':p.kind==='bot'?diffName(p.diff):'Conectado'}</small>`)).join('')
+      +L.mirando.map(n=>`<div class="seat"><span aria-hidden="true">👀</span><b>${esc(n)}${L.mira&&n===cfg.name?' (tú)':''}</b><small>Mirando</small></div>`).join('');
     body.innerHTML=`<p style="margin:0;text-align:center">Sala</p><div class="code">${esc(L.code)}</div>
       <div class="opts"><div><b>Mesa: ${L.players.length} de 6</b><div class="lobby">${rows}</div></div>
       <div><b>Modo</b> ${L.mode==='picante'?'Picante':'Clásico'}</div></div>
-      <small class="hint">${L.playing?'Partida en curso.':'Esperando a que el anfitrión reparta…'}</small>`;
+      <small class="hint">${L.mira?'👀 Estás mirando la partida. Entras a la mesa cuando termine.':L.playing?'Partida en curso.':'Esperando a que el anfitrión reparta…'}</small>`;
   }
   row.innerHTML=`<button class="btn" data-on="leave">Salir de la sala</button><button class="btn pri" data-on="close">Volver</button>`;
 }
@@ -1080,6 +1160,7 @@ $('bOnline').onclick=openOnline;
 function showHome(){
   if(RP){Juegos.visor.cerrar();return;}   // salir de la repetición vuelve aquí
   $('reacts').hidden=true;
+  if(TUT&&Juegos.guia.abierta)Juegos.guia.cerrar();homeTut();
   if(S&&!S.online&&S.phase!=='over'&&!paused){paused=true;stopClock();}
   const cont=!!net||(!!V&&V.phase!=='over');
   $('hContinue').hidden=!cont;
@@ -1090,6 +1171,7 @@ function showHome(){
 function hideHome(){
   if($('home').hidden)return;
   $('home').hidden=true;document.body.classList.remove('athome');
+  if(TUT)setTimeout(tutCheck,0);
   if(paused){
     paused=false;
     const f=pending;pending=null;
@@ -1117,6 +1199,8 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('reacts').hidden)$('reacts').hidden=true;});
 $('bCancel').onclick=()=>$('dNew').close();
+$('hTut').onclick=()=>{if(V&&!V.online&&V.phase!=='over'&&!(S&&S.tut)&&!confirm('Se terminará la partida en curso. ¿Empezar el tutorial?'))return;startTutorial();};
+homeTut();
 $('bStart').onclick=()=>{$('dNew').close();offlineGame(pick.bots,pick.diff,pick.mode);};
 $('bRules').onclick=()=>{if(!V||!V.online)stopClock();$('dRules').showModal();};
 function cfgSegs(){
