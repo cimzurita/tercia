@@ -39,6 +39,8 @@ Aquí solo hay que llenar `supabase-config.js` con los mismos datos.
 ## Juego en línea
 
 - Uno abre **En línea → Crear sala** y comparte el código de 4 letras; los demás lo escriben en **Unirme**.
+  También puede tocar **🔗 Compartir enlace**: quien abre el enlace entra directo a la sala.
+- Al terminar, los invitados piden **revancha** y el anfitrión reparte otra vez con la misma mesa.
 - De 3 a 6 jugadores. El anfitrión completa la mesa con la computadora y elige la memoria de cada una
   (Olvidadiza, Normal o Perfecta) y el modo.
 - Los celulares se conectan directo entre sí (WebRTC). El servidor público de PeerJS solo los presenta
