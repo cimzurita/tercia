@@ -101,9 +101,12 @@ button.c.tap:hover{transform:translateY(-4px)}
 .rank b{flex:1;font:600 17px Fredoka,sans-serif}
 .rank small{color:var(--mute);white-space:nowrap}
 .seg+small,.opts small{display:block;color:var(--mute);font-size:14px;margin-top:4px}
-.flash{animation:pop .35s ease-out}
+.flash{animation:voltear .5s ease-out}
+/* 2.5D: la carta se voltea en 3D al descubrirse; manos y mesa con perspectiva para la inclinación */
+@keyframes voltear{from{transform:perspective(600px) rotateY(-180deg) scale(.85);filter:brightness(.55)}50%{filter:brightness(.8)}to{transform:perspective(600px)}}
+.hand,.pool,.play{perspective:900px}
 @keyframes pop{from{transform:scale(.6) rotate(-6deg)}to{transform:none}}
-@media(prefers-reduced-motion:reduce){.flash{animation:none}.c{transition:none}}
+@media(prefers-reduced-motion:reduce){.flash{animation:none}.c{transition:none;rotate:none!important}}
 dialog{border:0;border-radius:18px;background:#0b2a42;color:var(--ink);padding:20px;max-width:min(520px,calc(100vw - 32px));box-shadow:0 20px 60px #000a}
 dialog::backdrop{background:#000a}
 dialog h2{font:700 26px/1.1 Fredoka,sans-serif;margin:0 0 10px}
@@ -197,7 +200,7 @@ body.athome{overflow:hidden}
     <div class="two"><button class="btn" id="hFriends">👥 Amigos</button><button class="btn" id="hInbox">📬 Buzón</button></div>
     <button class="btn" id="hTut">🎓 Tutorial</button>
     <button class="btn" id="hAcct">👤 Crear mi jugador</button>
-    <a class="btn" id="hHub" href="../juegos/" style="display:flex;align-items:center;justify-content:center;text-decoration:none">🏠 Todos los juegos</a>
+    <a class="btn" id="hHub" href="../juegos/" style="display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit">🏠 Todos los juegos</a>
   </div>
   <small class="ver" id="hVer" aria-live="polite"></small>
 </div>
@@ -265,7 +268,7 @@ body.athome{overflow:hidden}
 
 <script src="supabase-config.js?v=5"></script>
 <script src="avatar.js?v=1"></script>
-<script src="../juegos/cuenta.js?v=15"></script>
+<script src="../juegos/cuenta.js?v=16"></script>
 <script src="voz.js?v=6"></script>
 <script>
 {
@@ -279,7 +282,7 @@ const MODES=[['clasico','Clásico'],['picante','Picante']];
 const STEP=800,SHOW=1700;
 // online: room ids live on the public PeerJS server; PROTO must match between host and guests
 // la versión que se ve en el inicio: súbela junto con VERSION de sw.js ('tercia-v…')
-const APP_VERSION='21';
+const APP_VERSION='22';
 const PROTO=3,PREFIX='tercia-sala-',ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ';
 // a phone that closes suddenly never says goodbye: everybody pings, and 15 s of silence means it left
 const BEAT=2000,SILENT=15000;
@@ -1350,7 +1353,14 @@ function joinFriend(code){
   if(!cfg.name&&!Juegos.cuenta()){setErr('Escribe tu nombre y toca «Unirme».');const n=$('inName');if(n)n.focus();return;}
   joinRoom(code);
 }
-Juegos.init({juego:'tercia',boton:'hAcct',botonAmigos:'hFriends',botonBuzon:'hInbox',sala:roomCode,unirse:joinFriend,verRepeticion:watchReplay,nombre:()=>cfg.name,
+// 2.5D: la carta bajo el dedo o el ratón se inclina hacia él (propiedad rotate, que se suma a transform)
+(()=>{const q=matchMedia('(prefers-reduced-motion: reduce)'),SEL='button.c',de=e=>e.target.closest&&e.target.closest(SEL);
+  document.addEventListener('pointermove',e=>{const b=de(e);if(!b||b.disabled||q.matches)return;
+    const r=b.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5,m=Math.hypot(x,y);if(m<.03)return;
+    b.style.transition='rotate .06s,transform .22s,box-shadow .22s';b.style.rotate=`${(-y).toFixed(3)} ${x.toFixed(3)} 0 ${Math.min(14,m*24).toFixed(1)}deg`;},{passive:true});
+  const suelta=e=>{const b=de(e);if(b){b.style.rotate='';b.style.transition='';}};
+  document.addEventListener('pointerout',suelta,{passive:true});document.addEventListener('pointerup',suelta,{passive:true});})();
+Juegos.init({juego:'tercia',version:APP_VERSION,boton:'hAcct',botonAmigos:'hFriends',botonBuzon:'hInbox',sala:roomCode,unirse:joinFriend,verRepeticion:watchReplay,nombre:()=>cfg.name,
   modo:m=>m==='picante'?'Picante':'Clásico',
   alCambiar:c=>{if(c&&!cfg.name){cfg.name=c.nombre;saveCfg();}}});
 // cambié mi avatar: se ve en mi asiento y en la sala
