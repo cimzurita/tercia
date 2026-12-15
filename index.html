@@ -278,7 +278,7 @@ const MODES=[['clasico','Clásico'],['picante','Picante']];
 const STEP=800,SHOW=1700;
 // online: room ids live on the public PeerJS server; PROTO must match between host and guests
 // la versión que se ve en el inicio: súbela junto con VERSION de sw.js ('tercia-v…')
-const APP_VERSION='18';
+const APP_VERSION='19';
 const PROTO=3,PREFIX='tercia-sala-',ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ';
 // a phone that closes suddenly never says goodbye: everybody pings, and 15 s of silence means it left
 const BEAT=2000,SILENT=15000;
@@ -322,7 +322,7 @@ function makeGame(seats,mode,opt,deal,turn){
   if(Array.isArray(deal)&&deal.length===36)ids=deal.slice();
   else for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
   const order=ids.slice(),n=seats.length,[h,c]=DEAL[n];
-  const players=seats.map((s,p)=>({name:s.name,color:p===0?ME:COLORS[p-1],kind:s.kind,diff:s.diff||'normal',pid:s.pid||null,av:s.av||null,hand:sortHand(ids.splice(0,h)),trios:[],mem:[],feats:{},turnos:0,ultimaTercia:-9,fueUltimo:false}));
+  const players=seats.map((s,p)=>({name:s.name,color:p===0?ME:COLORS[p-1],kind:s.kind,diff:s.diff||'normal',pid:s.pid||null,av:s.av||null,hand:sortHand(ids.splice(0,h)),trios:[],mem:[],feats:{},golpes:{},turnos:0,ultimaTercia:-9,fueUltimo:false}));
   const G={players,center:ids.splice(0,c),revealed:[],turn:Number.isInteger(turn)?turn:Math.floor(Math.random()*n),phase:'play',mode,log:[],winner:null,last:null,
      tick:0,gid:Math.random().toString(36).slice(2,8),online:!!opt.online,secs:opt.secs||0,seen:[]};
   // repetición: el reparto, quién empezó y cada carta que se descubre
@@ -419,6 +419,8 @@ function revealCore(src){
 }
 // hazañas para los logros: cuántas veces le pasó algo a cada jugador en la partida
 function feat(p,k){const f=S.players[p].feats||(S.players[p].feats={});f[k]=(f[k]||0)+1;}
+// golpes para los logros con los jefes: a quién le quitó cartas para su tercia cada jugador ({asiento: veces})
+function golpe(p,k){if(p===k)return;const g=S.players[p].golpes||(S.players[p].golpes={});g[k]=(g[k]||0)+1;}
 function advanceCore(){S.turn=(S.turn+1)%S.players.length;S.phase='play';S.last=null;S.tick++;}
 function failCore(){
   addLog(`${solo(S.turn)?'No hubo suerte':'Falló '+S.players[S.turn].name}. Las cartas regresan.`);
@@ -438,6 +440,7 @@ function trioCore(){
   if(src.every(x=>x.t==='c'))feat(t,'centro');
   if(src.every(x=>x.t!=='c'&&x.p===t))feat(t,'espejo');
   if(src.every(x=>x.t!=='c')&&new Set(src.map(x=>x.p)).size===3)feat(t,'ladron');
+  new Set(src.filter(x=>x.t!=='c'&&x.p!==t).map(x=>x.p)).forEach(q=>golpe(t,q));
   if(pl.ultimaTercia===n-1)feat(t,'seguidas');
   pl.ultimaTercia=n;pl.turnos++;
   pl.trios.push(v);S.revealed=[];
@@ -1245,7 +1248,7 @@ $('bAgain').onclick=()=>{
 function saveGame(){
   const r=S.rec,c=Juegos.cuenta();
   const datos={clave:S.gid+'-'+(S.t0||Date.now()).toString(36),en_linea:S.online,modo:S.mode,
-    jugadores:r.seats.map((s,i)=>({nombre:(i===0&&c?c.nombre:s.name)||'Jugador',tipo:s.kind==='bot'?'compu':'persona',usuario:i===0?myUid():s.uid||null,tercias:S.players[i].trios.length,...(s.kind==='bot'?{diff:s.diff}:{}),...(Object.keys(S.players[i].feats||{}).length?{hazanas:{...S.players[i].feats}}:{})})),
+    jugadores:r.seats.map((s,i)=>({nombre:(i===0&&c?c.nombre:s.name)||'Jugador',tipo:s.kind==='bot'?'compu':'persona',usuario:i===0?myUid():s.uid||null,tercias:S.players[i].trios.length,...(s.kind==='bot'?{diff:s.diff}:{}),...(Object.keys(S.players[i].feats||{}).length?{hazanas:{...S.players[i].feats}}:{}),...(Object.keys(S.players[i].golpes||{}).length?{golpes:{...S.players[i].golpes}}:{})})),
     ganador:S.winner,turnos:r.acts.length,duracion_s:Math.round((Date.now()-(S.t0||Date.now()))/1000),
     jugada:new Date().toISOString(),repeticion:r};
   Juegos.hazanasGenerales(datos);
