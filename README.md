@@ -21,7 +21,7 @@ las cartas y se marcan en verde las tercias que ya se habían visto completas y 
 | `icons/` | Íconos (`icon.svg` es el original; los PNG salen de él) |
 | `vendor/peerjs.min.js` | [PeerJS](https://peerjs.com) 1.5.5 (licencia MIT, en `vendor/peerjs-LICENSE.txt`) para el juego en línea; solo se carga al abrir «En línea» |
 | `avatar.js` | Avatar de cuerpo completo en SVG con sus premios (el mismo archivo que en Monstruos del Clóset) |
-| `cuenta.js` | Jugadores, partidas guardadas, ranking, amigos en línea y visor de repeticiones (el mismo archivo que en Monstruos del Clóset) |
+| `cuenta.js` | Jugadores, partidas guardadas, ranking, amigos en línea y visor de repeticiones (vive en el repositorio `juegos`, la página central; el juego lo carga con `../juegos/cuenta.js`) |
 | `supabase-config.js` | Dirección y llave pública del proyecto de Supabase (vacío = sin cuentas) |
 
 ## Jugadores, partidas y repeticiones
