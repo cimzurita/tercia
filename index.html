@@ -310,8 +310,10 @@ function winning(t,mode){
   if(mode==='picante')return t.some((a,i)=>t.some((b,j)=>i<j&&linked(a,b)));
   return t.length>=3;
 }
-let cfg={buttons:true,secs:5,name:'',react:true,vibe:true},clock=null,deadline=0;
+let cfg={buttons:true,secs:0,name:'',react:true,vibe:true},clock=null,deadline=0;
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('tercia-cfg')||'{}'));}catch(e){}
+// el tiempo por jugada empieza apagado; quien ya tenía un tiempo guardado lo vuelve a apagar una sola vez
+if(!cfg.sinTiempo){cfg.secs=0;cfg.sinTiempo=1;saveCfg();}
 function saveCfg(){try{localStorage.setItem('tercia-cfg',JSON.stringify(cfg));}catch(e){}}
 function applyCfg(){document.body.classList.toggle('hidebtn',!cfg.buttons);}
 const $=id=>document.getElementById(id);
